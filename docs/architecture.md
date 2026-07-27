@@ -1,0 +1,328 @@
+# accounting — Flutter 技术架构文档
+
+- 项目：accounting（个人/家庭记账软件）
+- 域名：hhkkuu.com（预留给 Firebase Hosting 绑定 Web 端，当前无独立服务器）
+- 范围：**仅 Flutter 客户端**；后端 = Firebase（Spark 免费层），无自建服务器
+- 目标平台：iOS / Android / Web
+- 文档状态：架构分析阶段产出，尚未落地代码；版本号均为 2026-07-26 从 pub.dev / 官方文档核实的当前值
+
+---
+
+## 1. 核心产品原则（决定架构优先级，不是功能清单）
+
+| 维度 | 原则 | 架构含义 |
+|---|---|---|
+| 核心价值 | 可信数据与恢复能力优先于自动化数量 | 余额必须可核对、可追溯；一切自动化(银行同步)让位于手动可控路径 |
+| 首次体验 | 离线手动或 CSV 立即开始 | 不能有强制注册墙，需要匿名身份 |
+| 数据输入 | 手动、CSV、PDF/账单、图片 OCR | 三条输入路径分工不同技术方案（银行同步已明确移出范围，见第 8 节） |
+| 财务语义 | 消费/收入/转账/退款/待处理/已结算/信用卡还款/分期/借贷/费用/余额调整 | 需要轻量复式记账模型，不能是简单的"金额+账户" |
+| 预算方式 | 预算/现金流预测/不规则支出，渐进开放 | 需要独立的预算与周期性规则实体，功能分层开关 |
+| 家庭模式 | 个人/共同/可见范围/归属权分层，保留审计记录 | Firestore 模型从"按用户隔离"改为"按空间+账户归属隔离" |
+| 退出机制 | 全量可导出（原始交易/分类/标签/附件/映射规则），导入可预览可回滚 | 导入需要批次追踪，导出需要结构化数据包而非纯 CSV |
+| 商业化 | 免费手动基础层 + 付费同步/高级分析，本地化定价，故障期不强推续费 | 走平台原生 IAP，entitlement 系统需要容错降级 |
+| 全球化 | 共享核心模型 + 地区适配包，不承诺一次覆盖全部银行 | 银行连接器做成可插拔策略模式 |
+
+**关键决策**：银行同步已明确从范围中移除（用户确认不做），不再作为后续路线图的一部分。这和核心价值原则本身也是一致的——银行同步是"自动化数量"且工程量最大（需要聚合服务+后端token交换，且大陆银行普遍没有对应开放 API），移出范围后可以把全部精力集中在手动+CSV+PDF+图片OCR这条"可信、可控"的路径上。
+
+---
+
+## 2. 分层架构
+
+Feature-first + 分层（Presentation → Application → Domain → Data），贴近 Flutter 官方 MVVM 架构指南，但只在业务规则复杂时引入 UseCase，避免为简单 CRUD 强套抽象。
+
+```
+lib/
+  app/                 # MaterialApp.router 装配、主题、l10n 注册
+  core/
+    network/           # 预留：非 Firebase 外部 REST 服务专用的 Dio 封装
+    auth/               # 统一多渠道登录 + 匿名身份升级
+    security/           # RASP、生物识别网关、截屏防护
+    router/             # go_router 配置 + 登录态守卫
+    l10n/               # ARB 文件
+    ocr/                # Gemini 图片/PDF 结构化提取封装
+    import_export/      # CSV/Excel/结构化数据包 导入导出
+  features/
+    auth/        {data, domain, application, presentation}
+    households/   {data, domain, application, presentation}  # 家庭空间与成员管理
+    accounts/    {data, domain, application, presentation}
+    transactions/{data, domain, application, presentation}
+    budgets/     {data, domain, application, presentation}
+    reports/     {data, domain, application, presentation}
+    settings/    {data, domain, application, presentation}
+  shared/               # 跨 feature 复用的纯 UI 组件、formatter
+```
+
+```mermaid
+flowchart TB
+    subgraph Presentation
+        UI[Widgets / Pages]
+    end
+    subgraph Application
+        CTL[Riverpod Notifier/Controller]
+    end
+    subgraph Domain
+        ENT[Entity: Transaction/Account/Household]
+        REPO_I[Repository 接口]
+    end
+    subgraph Data
+        REPO[Repository 实现]
+        FS[(Firestore)]
+        STORAGE[(Firebase Storage)]
+        AI[Gemini via firebase_ai]
+    end
+    subgraph Infra
+        SEC[flutter_secure_storage 不再需要-由SDK内部管理]
+        BIO[local_auth 生物识别]
+        RASP[freerasp 反调试/越狱检测]
+        AUTHSDK[Apple/Google/Facebook/微信/X 登录]
+    end
+
+    UI --> CTL --> REPO_I --> REPO
+    REPO --> FS
+    REPO --> STORAGE
+    REPO --> AI
+    FS -->|Stream 响应式+离线缓存| CTL
+    CTL --> AUTHSDK
+    UI --> BIO
+    RASP -.监控.-> UI
+```
+
+各层职责：
+
+| 层 | 职责 |
+|---|---|
+| Presentation | Widget 展示 + 用户输入转发，不含业务逻辑 |
+| Application | Riverpod `Notifier`/`AsyncNotifier`，编排状态(loading/error/data) |
+| Domain | 纯 Dart Entity + Repository 接口；仅复杂规则(预算超支、经常性交易生成、余额调整审计)封装 UseCase |
+| Data | Repository 实现 = Firestore + Storage + Gemini 调用，离线优先由 Firestore SDK 自带 |
+
+---
+
+## 3. 技术选型总表
+
+### 3.1 客户端基础
+
+| 领域 | 选型 | 版本 | 理由 |
+|---|---|---|---|
+| 状态管理 | `flutter_riverpod` + `riverpod_generator` | ^3.3.2 / ^4.0.4 | 编译期安全、`AsyncValue` 处理三态、`select` 精确重建、可脱离 widget 单测 |
+| 路由 | `go_router` | ^17.3.0 | Flutter 官方维护，Web URL 同步/深链接/`ShellRoute` 自适应导航 |
+| 依赖注入 | `get_it` + Riverpod 分工 | ^9.2.1 | get_it 只当组合根，在 `core/di/service_locator.dart` 注册 Repository 的具体实现(`data/`层)；Riverpod 继续管响应式状态(`application/`层的 Notifier)，从 get_it 解析出 Repository 再往下传，不是两套 DI 并存，是分层分工。完整分层约定见 `CLAUDE.md`/`AGENTS.md`"架构分层"一节 |
+| 图表 | `fl_chart` | ^1.2.0 | 纯 Dart 渲染，三端一致 |
+| 序列化/不可变模型 | `freezed` + `json_serializable` | ^3.2.5 / ^6.14.0 | Union 类型表达交易类型/同步状态机 |
+| i18n | 官方 `flutter_localizations`(SDK内置) + `intl` | ^0.20.3 | ARB 驱动，`gen-l10n` 编译期生成，金额/日期本地化 |
+| 生物识别 | `local_auth` | ^3.0.2 | Face ID/指纹/设备 PIN |
+| 反逆向/RASP | `freerasp` | ^8.0.0 | 越狱/root/调试器/模拟器检测（仅移动端） |
+| 单元测试 Mock | `mocktail` | ^1.0.5 | Riverpod 官方推荐，无需 build_runner |
+
+### 3.2 Firebase 后端（免费 Spark 层，零服务器）
+
+| 包 | 版本 | 用途 |
+|---|---|---|
+| `firebase_core` | ^4.12.1 | 初始化 |
+| `firebase_auth` | ^6.5.6 | 匿名登录 + Google/Apple/Facebook/X 联合登录 |
+| `cloud_firestore` | ^6.7.1 | 主数据库，自带离线持久化 + `count()`/`sum()`/`average()` 服务端聚合查询 |
+| `firebase_storage` | (待接入前核实免费额度) | 收据/账单原图存档 |
+| `cloud_functions` | ^6.3.5 | 调用微信 custom token 铸造函数(唯一需要写少量后端代码的地方) |
+| `firebase_app_check` | ^0.4.5+2 | 防滥用，验证请求来自正版 App |
+| `firebase_ai` | ^3.14.1 | 官方 Firebase AI Logic SDK，调用 Gemini 做图片/PDF 结构化提取，三端全覆盖 |
+
+### 3.3 第三方登录
+
+| 渠道 | 方案 | 备注 |
+|---|---|---|
+| Apple | `sign_in_with_apple` ^8.1.0 + firebase_auth `OAuthProvider('apple.com')` | iOS 强制要求 |
+| Google | `google_sign_in` ^7.2.0 + firebase_auth `GoogleAuthProvider` | 官方维护 |
+| Facebook | `flutter_facebook_auth` ^7.2.0 + firebase_auth `FacebookAuthProvider` | 社区最活跃封装 |
+| X(Twitter) | firebase_auth 内置 `TwitterAuthProvider` | 官方文档确认仍支持，自动处理浏览器授权 |
+| 微信 | `fluwx` ^6.0.2 → Cloud Function 铸造 custom token → `signInWithCustomToken` | Firebase 无原生微信 provider，是唯一跳出"纯 Flutter 端"范围的部分 |
+
+### 3.4 数据输入与识别
+
+| 需求 | 方案 | 理由 |
+|---|---|---|
+| 收据/发票 OCR | 复用 `firebase_ai`(Gemini)，输出结构化 JSON 而非纯文字 | 三端覆盖(ML Kit 官方文档明确不支持 Web，且非 Google 官方维护，故不采用) |
+| PDF 识别(账单/流水) | 复用 `firebase_ai`，Gemini 原生支持 PDF 输入(mimeType application/pdf，单请求最多1000页) | 不需要额外 PDF 解析包 |
+| CSV 识别/导入 | `csv` ^8.0.0 | 纯 Dart，结构规整，规则解析即可，不占用 AI 额度 |
+| Excel 识别/导出 | `excel` ^4.0.6 | 纯 Dart 读写同一个包，三端可用，避开 Syncfusion 系列的营收门槛商业授权风险 |
+| 分享 | `share_plus` ^13.3.0(Facebook/X 等走系统分享面板) + `fluwx`(微信朋友圈专项分享) | Facebook/X 不需要单独接入分享 SDK |
+
+### 3.5 商业化
+
+| 方案 | 特点 | 权衡 |
+|---|---|---|
+| `in_app_purchase` ^3.3.0(Flutter 官方) | 完全免费，官方维护 | 收据校验/entitlement 同步要自己写，通常还要搭 Cloud Function 做服务端校验 |
+| `purchases_flutter`(RevenueCat) | 帮你管理 entitlement + 收据校验 + 本地化定价看板 | 有面向小体量应用的免费层，具体门槛需上官网定价页核实，超过后按流水抽成 |
+
+**待你决策**：两者工程量差异明显，倾向 RevenueCat（省去自建校验），但免费门槛需先核实是否够用。
+
+---
+
+## 4. 领域模型（记账语义 —— 轻量复式记账）
+
+不能用"金额正负号+单账户"表达业务，需要显式的类型/状态/账户关系：
+
+```dart
+// 概念性草图，非最终实现
+enum TransactionType {
+  expense,           // 消费
+  income,            // 收入
+  transfer,          // 转账（fromAccount -> toAccount，不计入收支总额）
+  refund,            // 退款（可关联原始交易）
+  creditCardPayment, // 信用卡还款（转账的特例：储蓄->信用卡负债账户）
+  installment,       // 分期（一笔购买生成/关联未来分期计划）
+  loan,              // 借贷（借出=应收，借入=应付，影响净资产不影响收支）
+  fee,               // 费用（银行手续费等）
+  balanceAdjustment, // 余额调整（见下）
+}
+
+enum TransactionStatus { pending, settled } // 与 type 正交
+```
+
+- `Account` 需要 `kind`（checking / savings / credit_card / cash / loan / investment）—— 信用卡账户余额语义是负债，"消费"增加欠款而非减少可用资金，和储蓄账户相反。
+- 转账/信用卡还款类交易记录 `fromAccountId` + `toAccountId`，不是单一 `accountId`。
+
+### 余额：可直接编辑，但强制审计留痕
+
+- 用户可以直接编辑账户余额（产品决策，非我的默认建议）。
+- 底层机制：编辑动作 = 计算 `新余额 - 当前计算余额` 的差值 → 生成一条不可篡改的 `balanceAdjustment` 审计记录（日期、操作人 uid、增减金额、调整前/后余额）。
+- 效果：用户体验是"直接改数字"，但余额始终可以从流水+调整记录反推验证，满足"某日某人增加/减少xx元"的可查要求，同时不产生无法解释的余额漂移。
+
+---
+
+## 5. 数据与安全模型
+
+### 5.1 认证：匿名起步 + 渐进升级
+
+- 首次打开 App 用 `signInAnonymously()` 立即可用，满足"离线手动/CSV 立即开始"，不设注册墙。
+- 用户主动选择同步时，通过账号关联(link credential)把匿名身份升级为 Google/Apple/微信等真实账号，历史数据带过去。
+- **已知限制**：匿名身份天然绑定单一设备/安装，换设备或重装前若未升级绑定，数据无法自动合并——需要 UI 上提前提醒，属于产品要接受的已知边界，不是技术能完全消除的风险。
+
+### 5.2 家庭模式：空间(household) + 账户级归属隔离
+
+不是"每条交易打可见性标记"，而是**账户本身归属于个人成员或归属于家庭共同**，交易的可见性直接继承自其账户归属：
+
+```
+households/{householdId}
+  members: { uid1: 'owner', uid2: 'member' }
+  accounts/{accountId}
+    ownerType: 'individual' | 'shared'
+    ownerUid: uid1   // ownerType=individual 时有效
+    transactions/{txId}
+      ...
+```
+
+一个成员可以同时拥有若干私有账户（其他成员不可见）和若干共同账户（家庭空间内所有成员可见可记账）。审计记录（谁在何时改了什么）作为跨 feature 的基础设施，覆盖余额调整和家庭协作两个场景。
+
+### 5.3 Firestore Security Rules（核心安全防线）
+
+Firestore 是客户端直连数据库，没有后端代码兜底，Rules 写错等于任何登录用户可能读到别人的账本：
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /households/{householdId} {
+      function isMember() {
+        return request.auth != null &&
+               request.auth.uid in resource.data.members;
+      }
+      allow read: if isMember();
+
+      match /accounts/{accountId} {
+        function canAccessAccount() {
+          return isMember() &&
+                 (resource.data.ownerType == 'shared' ||
+                  resource.data.ownerUid == request.auth.uid);
+        }
+        allow read, write: if canAccessAccount();
+
+        match /transactions/{txId} {
+          allow read, write: if canAccessAccount();
+        }
+      }
+    }
+    match /{document=**} {
+      allow read, write: if false; // 默认拒绝
+    }
+  }
+}
+```
+
+`storage.rules` 需要单独写一份同构的规则覆盖收据图片路径，两份规则文件容易漏配一个，安全审查时要一起查。
+
+### 5.4 App Check + 其他安全加固
+
+- `firebase_app_check`：验证调用来自正版 App，防止 API 被抓包重放滥用。
+- `local_auth` 生物识别网关 + 后台超时自动锁屏。
+- `freerasp`：越狱/root/调试器/模拟器检测（仅移动端，Web 无等价能力，需在方案里明确说明三端安全模型不对等）。
+- `flutter build --obfuscate --split-debug-info` 作为发布构建标准流程。
+- **Firestore 项目区域(region)是创建时一次性选定、之后不可更改的硬约束**，需要在明确第一批目标市场后尽早决定，涉及数据合规/延迟。
+
+---
+
+## 6. 导入 / 导出（退出机制）
+
+### 6.1 导入：批次追踪 + 可预览 + 可回滚
+
+- 每次 CSV/PDF/(未来银行同步)导入生成的所有记录打同一个 `importBatchId` 标签。
+- 导入前有预览步骤：展示"新增 N 条 / 疑似重复 M 条 / 解析失败 K 条"，用户确认后才写入。
+- 撤销：按 `importBatchId` 批量删除，不需要用户手动逐条查找。
+
+### 6.2 导出：两种形态服务不同场景
+
+| 形态 | 内容 | 用途 |
+|---|---|---|
+| CSV/Excel | 人类可读的交易明细 | 给表格软件、财务顾问看 |
+| 结构化数据包(JSON+附件，带 schema 版本号) | 原始交易、分类、标签、附件（收据图片）、导入时使用的字段映射规则 | 完整备份/迁移到其他系统，是"退出机制"的核心保障 |
+
+---
+
+## 7. 预算与现金流
+
+- `Budget`：按分类的预算实体（初期：月度）。
+- `RecurringRule`：周期性收支模板（订阅、工资、年度保险等），用于现金流预测和"未来缺口"计算，不只是月度饼图。
+- "渐进开放"：功能开关(feature flag)控制复杂预算功能的可见性，可与商业化的付费分层复用同一套开关机制，避免新手一上来就被复杂预算吓退。
+
+---
+
+## 8. 全球化（银行同步已移出范围）
+
+- **银行同步：明确不做。** 用户已确认排除该功能，不再是路线图的一部分。原本银行同步需要依赖第三方聚合服务(如 Plaid)做 token 交换，密钥不能放客户端，会重新引入 Cloud Function 依赖——移出范围后，"只做 Flutter 端"这个约束不再有被动扩大的风险。
+- 全球化范围收窄为：货币/分类/日期格式的本地化（已由 3.1 节的官方 i18n 方案覆盖），不再需要设计地区适配包或连接器插件架构。
+
+---
+
+## 9. 测试与性能基线
+
+| 场景 | 目标 |
+|---|---|
+| 交易长列表 | `ListView.builder` + 固定 `itemExtent`，60fps(单帧 ≤16.6ms) |
+| 报表聚合 | 优先用 Firestore 原生 `sum()`/`count()`/`average()` 聚合查询，避免全量拉回客户端计算 |
+| Widget 重建(局部刷新) | Riverpod `select` 字段级订阅 + 列表按条目拆分为 `family` Provider(编辑一条交易只重建对应行) + Firestore `docChanges` 保留变更粒度不压扁成整包 List + 静态子树用 `const`；DevTools 验证重建次数与状态变化 1:1 |
+| CSV/大文件导入 | `compute()` 丢到独立 isolate，避免阻塞主线程 |
+| 测试策略 | 当前按项目宪法执行：默认不新增测试用例，直到用户明确恢复测试要求 |
+
+---
+
+## 10. 已知风险与待确认事项
+
+1. Firebase 免费额度存在被 Google 单方面调整的先例（如 Firebase Studio 已于 2026年3月关停），属于选择托管平台必须接受的权衡。
+2. Firestore 离线持久化在 Web 端的具体开启 API 未逐字核实，实施前需对照官方最新文档确认。
+3. `firebase_storage` 免费额度具体 GB 数字未核实，接入前需上控制台确认。
+4. RevenueCat 免费层的具体流水门槛未核实，需上官网定价页确认后再定商业化技术选型。
+5. 微信登录在 iOS 上依赖 Universal Link 配置，国内分发若涉及应用宝/华为渠道包需额外处理。
+6. 匿名用户换设备数据合并问题是已知产品限制，非纯技术可解决，需要产品侧提前提示用户。
+7. Web 端安全模型弱于移动端（无证书锁定、无 RASP、Token 存储需退化为 httpOnly Cookie 并需后端配合），这是选择 Firebase 客户端直连架构的固有权衡，非本文档能消除。
+8. Firestore 项目 region 是一次性决策，需要在明确首批目标市场后尽快拍板，否则会阻塞正式开发。
+
+---
+
+## 11. 建议的分期路线图
+
+基于"可信数据优先于自动化数量"的核心原则：
+
+- **P0（可信基础）**：手动记账、多账户(含家庭空间账户级隔离)、CSV 导入导出、余额编辑+审计、离线优先(匿名登录)、生物识别锁屏、基础分类预算。
+- **P1（效率增强）**：图片/收据/PDF OCR 结构化识别(自动记账预填)、Excel 导入导出、分享功能、现金流预测与不规则支出预算、多语言。
+- **P2（规模化）**：商业化(IAP/entitlement)。
+
+**银行同步已从路线图中移除**（用户确认不做），不再作为任何阶段的目标——不是延后，是明确排除在产品范围之外。

@@ -1,0 +1,460 @@
+{
+  "@@locale": "zh",
+  "appTitle": "记账",
+  "@appTitle": {
+    "description": "应用名称，显示在系统任务列表/标题栏"
+  },
+  "categoryDialogCancel": "取消",
+  "@categoryDialogCancel": {
+    "description": "分类新增/删除弹窗的取消按钮"
+  },
+  "categoryDialogAdd": "添加",
+  "@categoryDialogAdd": {
+    "description": "分类新增弹窗的确认按钮"
+  },
+  "categoryDialogDelete": "删除",
+  "@categoryDialogDelete": {
+    "description": "分类删除确认弹窗的确认按钮"
+  },
+  "categoryNameFieldHint": "分类名称",
+  "@categoryNameFieldHint": {
+    "description": "新增一级/二级分类输入框的占位提示"
+  },
+  "categoryNameRequiredError": "请输入分类名称",
+  "@categoryNameRequiredError": {
+    "description": "新增分类时名称为空的校验提示"
+  },
+  "categoryAddLevel1Title": "新增一级分类",
+  "@categoryAddLevel1Title": {
+    "description": "新增一级分类弹窗标题"
+  },
+  "categoryAddLevel2Title": "新增二级分类",
+  "@categoryAddLevel2Title": {
+    "description": "新增二级分类弹窗标题"
+  },
+  "categoryDeleteLevel1Title": "删除一级分类",
+  "@categoryDeleteLevel1Title": {
+    "description": "删除一级分类确认弹窗标题"
+  },
+  "categoryDeleteLevel1Message": "确定要删除「{name}」吗？其下的二级分类也会一并删除。",
+  "@categoryDeleteLevel1Message": {
+    "description": "删除一级分类前的确认提示，会连带删除其下二级分类",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeleteLevel2Title": "删除二级分类",
+  "@categoryDeleteLevel2Title": {
+    "description": "删除二级分类确认弹窗标题"
+  },
+  "categoryDeleteLevel2Message": "确定要删除「{name}」吗？",
+  "@categoryDeleteLevel2Message": {
+    "description": "删除二级分类前的确认提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryAddedLevel1Snackbar": "已新增一级分类「{name}」",
+  "@categoryAddedLevel1Snackbar": {
+    "description": "新增一级分类成功后的提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeletedLevel1Snackbar": "已删除一级分类「{name}」",
+  "@categoryDeletedLevel1Snackbar": {
+    "description": "删除一级分类成功后的提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryAddedLevel2Snackbar": "已新增二级分类「{name}」",
+  "@categoryAddedLevel2Snackbar": {
+    "description": "新增二级分类成功后的提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeletedLevel2Snackbar": "已删除二级分类「{name}」",
+  "@categoryDeletedLevel2Snackbar": {
+    "description": "删除二级分类成功后的提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryEmptyStateMessage": "还没有分类，点击上方「+ 一级分类」创建第一个",
+  "@categoryEmptyStateMessage": {
+    "description": "一级分类列表为空时的占位提示"
+  },
+  "categoryEditModeEnter": "编辑",
+  "@categoryEditModeEnter": {
+    "description": "进入编辑模式(显示删除/可拖拽排序)的按钮文案"
+  },
+  "categoryEditModeExit": "完成",
+  "@categoryEditModeExit": {
+    "description": "退出编辑模式的按钮文案"
+  },
+  "screenshotSuggestionMessage": "检测到最新截图，用它记一笔？",
+  "@screenshotSuggestionMessage": {
+    "description": "全局悬浮提示卡片的主文案，提示用户使用刚检测到的截图"
+  },
+  "screenshotSuggestionUseAction": "使用",
+  "@screenshotSuggestionUseAction": {
+    "description": "悬浮提示卡片的\"使用\"按钮文案，点击后打开记一笔弹窗并附上该截图"
+  },
+  "screenshotSuggestionAttachedLabel": "已附截图",
+  "@screenshotSuggestionAttachedLabel": {
+    "description": "记一笔弹窗顶部拍照按钮在已附加截图后显示的文案"
+  },
+  "screenshotDetectionSettingTitle": "自动检测截图",
+  "@screenshotDetectionSettingTitle": {
+    "description": "设置页数据与隐私分区的开关标题，控制是否在返回 App 时自动检测最新截图"
+  },
+  "screenshotDetectionSettingSubtitle": "回到 App 时自动提示使用最新截图记账",
+  "@screenshotDetectionSettingSubtitle": {
+    "description": "自动检测截图开关下方的说明文字"
+  },
+  "accountManagementPageTitle": "账户管理",
+  "@accountManagementPageTitle": {
+    "description": "账户管理页标题"
+  },
+  "accountAddButtonLabel": "+ 新增账户",
+  "@accountAddButtonLabel": {
+    "description": "账户管理页新增账户按钮文案"
+  },
+  "accountAddDialogTitle": "新增账户",
+  "@accountAddDialogTitle": {
+    "description": "新增账户弹窗标题"
+  },
+  "accountDialogCancel": "取消",
+  "@accountDialogCancel": {
+    "description": "账户弹窗的取消按钮"
+  },
+  "accountDialogAdd": "添加",
+  "@accountDialogAdd": {
+    "description": "新增账户弹窗的确认按钮"
+  },
+  "accountNameFieldHint": "账户名称",
+  "@accountNameFieldHint": {
+    "description": "新增账户输入框的占位提示"
+  },
+  "accountNameRequiredError": "请输入账户名称",
+  "@accountNameRequiredError": {
+    "description": "新增账户时名称为空的校验提示"
+  },
+  "accountInitialBalanceFieldHint": "初始余额(可选，默认 0)",
+  "@accountInitialBalanceFieldHint": {
+    "description": "新增账户初始余额输入框的占位提示"
+  },
+  "accountInitialBalanceInvalidError": "请输入有效的金额",
+  "@accountInitialBalanceInvalidError": {
+    "description": "新增账户时初始余额无法解析成数字的校验提示"
+  },
+  "accountKindLabelCash": "现金",
+  "@accountKindLabelCash": {
+    "description": "账户类型：现金"
+  },
+  "accountKindLabelChecking": "储蓄卡",
+  "@accountKindLabelChecking": {
+    "description": "账户类型：储蓄卡/银行卡"
+  },
+  "accountKindLabelCreditCard": "信用卡",
+  "@accountKindLabelCreditCard": {
+    "description": "账户类型：信用卡"
+  },
+  "accountAddedSnackbar": "已新增账户「{name}」",
+  "@accountAddedSnackbar": {
+    "description": "新增账户成功后的提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountEmptyStateMessage": "还没有账户，点击下方按钮创建第一个",
+  "@accountEmptyStateMessage": {
+    "description": "账户列表为空时的占位提示"
+  },
+  "accountLoadErrorMessage": "账户加载失败：{error}",
+  "@accountLoadErrorMessage": {
+    "description": "账户列表加载失败时的提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDialogSave": "保存",
+  "@accountDialogSave": {
+    "description": "修改余额弹窗的确认按钮"
+  },
+  "accountAdjustBalanceDialogTitle": "修改余额",
+  "@accountAdjustBalanceDialogTitle": {
+    "description": "修改账户余额弹窗标题"
+  },
+  "accountNewBalanceFieldHint": "新余额",
+  "@accountNewBalanceFieldHint": {
+    "description": "修改余额弹窗的新余额输入框占位提示"
+  },
+  "accountBalanceUpdatedSnackbar": "{name} 余额已更新为 ¥{balance}",
+  "@accountBalanceUpdatedSnackbar": {
+    "description": "手动修改账户余额成功后的提示",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "accountUnknownOperatorLabel": "未知用户",
+  "@accountUnknownOperatorLabel": {
+    "description": "余额审计记录的操作人兜底文案，当前登录会话读取不到展示标签时使用"
+  },
+  "balanceAdjustmentHistoryPageTitle": "余额调整记录",
+  "@balanceAdjustmentHistoryPageTitle": {
+    "description": "余额调整记录列表页标题"
+  },
+  "balanceAdjustmentHistoryEmptyMessage": "还没有余额调整记录",
+  "@balanceAdjustmentHistoryEmptyMessage": {
+    "description": "余额调整记录列表为空时的占位提示"
+  },
+  "balanceAdjustmentHistoryLoadErrorMessage": "加载失败：{error}",
+  "@balanceAdjustmentHistoryLoadErrorMessage": {
+    "description": "余额调整记录加载失败时的提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceAdjustmentDetailLine": "{previous} -> {next} · {operator}",
+  "@balanceAdjustmentDetailLine": {
+    "description": "余额调整记录每一行的明细：调整前余额、调整后余额、操作人",
+    "placeholders": {
+      "previous": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      },
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "entryInvalidAmountError": "请输入有效的金额",
+  "@entryInvalidAmountError": {
+    "description": "记账保存时金额无法解析或小于等于 0 的校验提示"
+  },
+  "entryCategoryRequiredError": "请先选择分类",
+  "@entryCategoryRequiredError": {
+    "description": "记账保存时(支出/收入)未选择分类的校验提示"
+  },
+  "entryAccountRequiredError": "请先选择账户",
+  "@entryAccountRequiredError": {
+    "description": "记账保存时未选择账户(或转账未选全两个账户)的校验提示"
+  },
+  "entrySameAccountError": "转出和转入账户不能相同",
+  "@entrySameAccountError": {
+    "description": "转账时源账户和目标账户选成同一个的校验提示"
+  },
+  "entryToAccountFieldLabel": "转入账户",
+  "@entryToAccountFieldLabel": {
+    "description": "转账类型下第二个账户选择行的标签"
+  },
+  "entryToAccountPlaceholder": "请选择转入账户",
+  "@entryToAccountPlaceholder": {
+    "description": "转账类型下第二个账户选择行未选择时的占位文案"
+  },
+  "budgetAddButtonLabel": "+ 新增预算",
+  "@budgetAddButtonLabel": {
+    "description": "预算页新增预算按钮文案"
+  },
+  "budgetAddDialogTitle": "新增预算",
+  "@budgetAddDialogTitle": {
+    "description": "新增预算弹窗标题"
+  },
+  "budgetEditDialogTitle": "修改预算额度",
+  "@budgetEditDialogTitle": {
+    "description": "编辑预算额度弹窗标题"
+  },
+  "budgetAmountFieldHint": "预算额度",
+  "@budgetAmountFieldHint": {
+    "description": "预算额度输入框的占位提示"
+  },
+  "budgetCategoryRequiredError": "请先选择分类",
+  "@budgetCategoryRequiredError": {
+    "description": "新增预算时未选择分类的校验提示"
+  },
+  "budgetAmountInvalidError": "请输入有效的预算额度",
+  "@budgetAmountInvalidError": {
+    "description": "预算额度无法解析或小于等于 0 的校验提示"
+  },
+  "budgetDialogCancel": "取消",
+  "@budgetDialogCancel": {
+    "description": "预算弹窗的取消按钮"
+  },
+  "budgetDialogSave": "保存",
+  "@budgetDialogSave": {
+    "description": "预算弹窗的保存/确认按钮"
+  },
+  "budgetDialogDelete": "删除",
+  "@budgetDialogDelete": {
+    "description": "预算删除确认弹窗的确认按钮"
+  },
+  "budgetDeleteConfirmTitle": "删除预算",
+  "@budgetDeleteConfirmTitle": {
+    "description": "删除预算确认弹窗标题"
+  },
+  "budgetDeleteConfirmMessage": "确定要删除「{category}」的预算吗？",
+  "@budgetDeleteConfirmMessage": {
+    "description": "删除预算前的确认提示",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetEmptyStateMessage": "还没有预算，点击下方按钮新增第一个",
+  "@budgetEmptyStateMessage": {
+    "description": "预算列表为空时的占位提示"
+  },
+  "budgetLoadErrorMessage": "预算加载失败：{error}",
+  "@budgetLoadErrorMessage": {
+    "description": "预算列表加载失败时的提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOverLimitLabel": "已超支",
+  "@budgetOverLimitLabel": {
+    "description": "预算已花费超过额度时的角标文案"
+  },
+  "budgetSpentOfLimit": "¥ {spent} / {limit}",
+  "@budgetSpentOfLimit": {
+    "description": "预算卡片\"已花费 / 额度\"的展示格式",
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEmptyTransactionsMessage": "这段时间还没有交易记录",
+  "@homeEmptyTransactionsMessage": {
+    "description": "首页交易流水在当前筛选范围内为空时的占位提示"
+  },
+  "homeLoadErrorMessage": "加载失败：{error}",
+  "@homeLoadErrorMessage": {
+    "description": "首页交易流水加载失败时的提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionTypeTransferLabel": "转账",
+  "@transactionTypeTransferLabel": {
+    "description": "交易流水行里转账类型的分类占位文案"
+  },
+  "reportsCustomRangeLabel": "自定义",
+  "@reportsCustomRangeLabel": {
+    "description": "报表页时间范围下拉的自定义选项文案"
+  },
+  "reportsLoadErrorMessage": "加载失败：{error}",
+  "@reportsLoadErrorMessage": {
+    "description": "报表页数据加载失败时的提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsNoExpenseMessage": "这段时间还没有支出记录",
+  "@reportsNoExpenseMessage": {
+    "description": "报表页分类占比在当前范围内没有支出数据时的占位提示"
+  },
+  "excelExportPageTitle": "导出 Excel",
+  "@excelExportPageTitle": {
+    "description": "Excel 导出页面标题"
+  },
+  "excelExportRangeSectionTitle": "选择时间范围",
+  "@excelExportRangeSectionTitle": {
+    "description": "Excel 导出页时间范围选择区块标题"
+  },
+  "excelExportRangeWeekLabel": "周",
+  "@excelExportRangeWeekLabel": {
+    "description": "Excel 导出页时间范围下拉的周选项文案"
+  },
+  "excelExportRangeMonthLabel": "月",
+  "@excelExportRangeMonthLabel": {
+    "description": "Excel 导出页时间范围下拉的月选项文案"
+  },
+  "excelExportRangeQuarterLabel": "季度",
+  "@excelExportRangeQuarterLabel": {
+    "description": "Excel 导出页时间范围下拉的季度选项文案"
+  },
+  "excelExportRangeYearLabel": "年",
+  "@excelExportRangeYearLabel": {
+    "description": "Excel 导出页时间范围下拉的年选项文案"
+  },
+  "excelExportRangeCustomLabel": "自定义",
+  "@excelExportRangeCustomLabel": {
+    "description": "Excel 导出页时间范围下拉的自定义选项文案"
+  },
+  "excelExportPickCustomRangeLabel": "选择日期范围",
+  "@excelExportPickCustomRangeLabel": {
+    "description": "Excel 导出页选择自定义日期范围的按钮文案(未选择时的占位)"
+  },
+  "excelExportDataSectionTitle": "选择要导出的数据",
+  "@excelExportDataSectionTitle": {
+    "description": "Excel 导出页数据类型勾选区块标题"
+  },
+  "excelExportTransactionsLabel": "流水",
+  "@excelExportTransactionsLabel": {
+    "description": "Excel 导出页流水数据勾选项文案"
+  },
+  "excelExportBudgetsLabel": "预算",
+  "@excelExportBudgetsLabel": {
+    "description": "Excel 导出页预算数据勾选项文案"
+  },
+  "excelExportBalanceLabel": "余额",
+  "@excelExportBalanceLabel": {
+    "description": "Excel 导出页余额调整数据勾选项文案"
+  },
+  "excelExportSelectAtLeastOneError": "请至少选择一项要导出的数据",
+  "@excelExportSelectAtLeastOneError": {
+    "description": "Excel 导出页三个数据类型都未勾选时点击导出的错误提示"
+  },
+  "excelExportButtonLabel": "导出",
+  "@excelExportButtonLabel": {
+    "description": "Excel 导出页的导出按钮文案"
+  },
+  "excelExportFailedMessage": "导出失败：{error}",
+  "@excelExportFailedMessage": {
+    "description": "Excel 导出过程中发生异常时的提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
+}
