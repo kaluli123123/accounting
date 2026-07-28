@@ -3,9 +3,8 @@
 enum AccountKind { cash, checking, creditCard }
 
 /// 账户的归属：`individual`(私有，只有自己可见) 或 `shared`(家庭共同)。
-/// 对应 CLAUDE.md"家庭空间用账户级归属隔离"的硬性规则。当前单用户本地
-/// 场景下恒为 `individual`，`shared` 留给邀请功能独立计划接入 Firestore
-/// 后再启用。
+/// 对应 CLAUDE.md"家庭空间用账户级归属隔离"的硬性规则；本地先支持归属
+/// 标记和共同账本筛选，成员身份与远端同步在 Firebase 配置后接入。
 enum AccountOwnerType { individual, shared }
 
 /// 账户领域实体。`balance` 是当前余额缓存值，记账(增/减)和手动余额调整

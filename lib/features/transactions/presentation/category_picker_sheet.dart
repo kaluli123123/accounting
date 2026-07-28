@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/categories/category_providers.dart';
+import '../../../core/categories/category_display_name.dart';
 import '../../../core/categories/domain/category.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// "选择分类"底部弹窗：左侧一级分类，右侧对应二级分类，
 /// 对齐原型的 category-picker 布局。返回结构化的 [CategoryPickResult]，
@@ -34,22 +36,27 @@ class CategoryPickResult {
   final String categoryName;
   final String subcategoryName;
 
-  String get displayLabel => '$categoryName / $subcategoryName';
+  String get displayLabel => subcategoryName.isEmpty
+      ? categoryName
+      : '$categoryName / $subcategoryName';
 }
 
 class _CategoryPickerContent extends ConsumerStatefulWidget {
   const _CategoryPickerContent();
 
   @override
-  ConsumerState<_CategoryPickerContent> createState() => _CategoryPickerContentState();
+  ConsumerState<_CategoryPickerContent> createState() =>
+      _CategoryPickerContentState();
 }
 
-class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> {
+class _CategoryPickerContentState
+    extends ConsumerState<_CategoryPickerContent> {
   late Category _active;
   bool _initialized = false;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final categoriesAsync = ref.watch(categoryListProvider);
 
     return SizedBox(
@@ -58,8 +65,12 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
         padding: EdgeInsets.all(18.w),
         child: categoriesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Center(child: Text('分类加载失败：$e')),
+          error: (e, st) =>
+              Center(child: Text(l10n.categoryLoadErrorMessage(e.toString()))),
           data: (categories) {
+            if (categories.isEmpty) {
+              return Center(child: Text(l10n.categoryEmptyStateMessage));
+            }
             if (!_initialized) {
               _active = categories.first;
               _initialized = true;
@@ -67,7 +78,13 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('选择分类', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w700)),
+                Text(
+                  l10n.categoryPickerTitle,
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 SizedBox(height: 12.h),
                 Expanded(
                   child: Row(
@@ -101,11 +118,20 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
                                     onPressed: () => Navigator.of(context).pop(
                                       CategoryPickResult(
                                         categoryId: _active.id,
-                                        categoryName: _active.name,
-                                        subcategoryName: sub.name,
+                                        categoryName: categoryDisplayName(
+                                          l10n,
+                                          _active,
+                                        ),
+                                        subcategoryName: subcategoryDisplayName(
+                                          l10n,
+                                          sub,
+                                        ),
                                       ),
                                     ),
-                                    child: Text(sub.name, style: TextStyle(fontSize: 12.sp)),
+                                    child: Text(
+                                      subcategoryDisplayName(l10n, sub),
+                                      style: TextStyle(fontSize: 12.sp),
+                                    ),
                                   ),
                               ],
                             ),
@@ -125,7 +151,11 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
 }
 
 class _MainCategoryTile extends StatelessWidget {
-  const _MainCategoryTile({required this.category, required this.selected, required this.onTap});
+  const _MainCategoryTile({
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
 
   final Category category;
   final bool selected;
@@ -133,6 +163,7 @@ class _MainCategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -140,11 +171,13 @@ class _MainCategoryTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? Colors.white : Colors.transparent,
           border: selected
-              ? Border(left: BorderSide(color: AppColors.accent, width: 3.w))
+              ? Border(
+                  left: BorderSide(color: AppColors.accent, width: 3.w),
+                )
               : null,
         ),
         child: Text(
-          category.name,
+          categoryDisplayName(l10n, category),
           style: TextStyle(
             fontSize: 13.sp,
             color: selected ? AppColors.ink : AppColors.muted,

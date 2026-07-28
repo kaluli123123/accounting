@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/categories/category_providers.dart';
+import '../../../core/categories/category_display_name.dart';
 import '../../../core/categories/domain/category.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -16,7 +18,7 @@ import '../../transactions/application/transaction_providers.dart';
 import '../../transactions/domain/transaction.dart';
 
 /// 报表页：时间范围切换(周/月/季度/年/自定义) + 支出总额/预算剩余/分类占比
-/// (真实数据) + 家庭分摊(静态占位，不在本次范围) + 余额变化入口。
+/// (真实数据) + 余额变化审计入口。
 class ReportsPage extends ConsumerStatefulWidget {
   const ReportsPage({super.key});
 
@@ -27,14 +29,6 @@ class ReportsPage extends ConsumerStatefulWidget {
 class _ReportsPageState extends ConsumerState<ReportsPage> {
   String _range = 'month';
   DateTimeRange? _customRange;
-
-  static const _rangeLabels = {
-    'week': '周',
-    'month': '月',
-    'quarter': '季度',
-    'year': '年',
-    'custom': '自定义',
-  };
 
   Future<void> _pickCustomRange() async {
     final picked = await showDateRangePicker(
@@ -52,23 +46,37 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     if (value == 'custom') _pickCustomRange();
   }
 
-  String _fmtDate(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  String _periodLabel(PeriodRange period) {
+  String _periodLabel(
+    BuildContext context,
+    AppLocalizations l10n,
+    PeriodRange period,
+  ) {
+    final localizations = MaterialLocalizations.of(context);
     switch (_range) {
       case 'custom':
       case 'week':
-        return '${_fmtDate(period.start)} ~ ${_fmtDate(period.end.subtract(const Duration(days: 1)))}';
+        return l10n.reportsDateRange(
+          localizations.formatShortDate(period.start),
+          localizations.formatShortDate(
+            period.end.subtract(const Duration(days: 1)),
+          ),
+        );
       case 'year':
-        return '${period.start.year}年';
+        return l10n.reportsYearPeriod(period.start.year);
       case 'quarter':
         final quarter = (period.start.month - 1) ~/ 3 + 1;
-        return '${period.start.year}年 第$quarter季度';
+        return l10n.reportsQuarterPeriod(period.start.year, quarter);
       case 'month':
       default:
-        return '${period.start.year}年${period.start.month}月';
+        return l10n.reportsMonthPeriod(period.start.year, period.start.month);
     }
+  }
+
+  String _money(BuildContext context, double value) {
+    return NumberFormat.simpleCurrency(
+      name: 'CNY',
+      locale: Localizations.localeOf(context).toLanguageTag(),
+    ).format(value);
   }
 
   @override
@@ -79,17 +87,26 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final monthStart = DateTime(now.year, now.month);
     final monthEnd = DateTime(now.year, now.month + 1);
 
-    final periodTransactionsAsync =
-        ref.watch(transactionsByDateRangeProvider(period.start, period.end));
-    final monthTransactionsAsync =
-        ref.watch(transactionsByDateRangeProvider(monthStart, monthEnd));
+    final periodTransactionsAsync = ref.watch(
+      transactionsByDateRangeProvider(period.start, period.end),
+    );
+    final monthTransactionsAsync = ref.watch(
+      transactionsByDateRangeProvider(monthStart, monthEnd),
+    );
     final categoriesAsync = ref.watch(categoryListProvider);
     final budgetsAsync = ref.watch(budgetListProvider);
     final adjustmentsAsync = ref.watch(balanceAdjustmentHistoryProvider);
+    final rangeLabels = {
+      'week': l10n.periodWeekLabel,
+      'month': l10n.periodMonthLabel,
+      'quarter': l10n.periodQuarterLabel,
+      'year': l10n.periodYearLabel,
+      'custom': l10n.reportsCustomRangeLabel,
+    };
 
     final categoryNames = <String, String>{
       for (final category in categoriesAsync.value ?? const <Category>[])
-        category.id: category.name,
+        category.id: categoryDisplayName(l10n, category),
     };
 
     return ListView(
@@ -101,21 +118,28 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             DropdownMenu<String>(
               initialSelection: _range,
               onSelected: _onRangeSelected,
-              dropdownMenuEntries: _rangeLabels.entries
+              dropdownMenuEntries: rangeLabels.entries
                   .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
                   .toList(),
             ),
           ],
         ),
-        Text(_periodLabel(period), style: TextStyle(color: AppColors.muted, fontSize: 12.sp)),
+        Text(
+          _periodLabel(context, l10n, period),
+          style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+        ),
         SizedBox(height: 12.h),
         periodTransactionsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, st) => Text(l10n.reportsLoadErrorMessage(e.toString())),
           data: (periodTransactions) {
-            final expenseTxns =
-                periodTransactions.where((t) => t.type == TransactionType.expense).toList();
-            final totalExpense = expenseTxns.fold(0.0, (sum, t) => sum + t.amount);
+            final expenseTxns = periodTransactions
+                .where((t) => t.type == TransactionType.expense)
+                .toList();
+            final totalExpense = expenseTxns.fold(
+              0.0,
+              (sum, t) => sum + t.amount,
+            );
 
             final byCategory = <String, double>{};
             for (final txn in expenseTxns) {
@@ -126,7 +150,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               ..sort((a, b) => b.value.compareTo(a.value));
 
             final budgets = budgetsAsync.value ?? const <BudgetWithSpent>[];
-            final budgetRemaining = budgets.fold(0.0, (sum, b) => sum + b.remaining);
+            final budgetRemaining = budgets.fold(
+              0.0,
+              (sum, b) => sum + b.remaining,
+            );
 
             return Card(
               child: Padding(
@@ -137,14 +164,25 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('支出总额', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                        Text('¥ ${totalExpense.toStringAsFixed(2)}',
-                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                        Text(
+                          l10n.reportsTotalExpenseLabel,
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          _money(context, totalExpense),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                     _CategoryRow(
-                      label: '预算剩余(本月)',
-                      value: '¥ ${budgetRemaining.toStringAsFixed(2)}',
+                      label: l10n.reportsBudgetRemainingLabel,
+                      value: _money(context, budgetRemaining),
                       isIncome: budgetRemaining >= 0,
                     ),
                     Divider(height: 20.h),
@@ -153,7 +191,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         padding: EdgeInsets.symmetric(vertical: 8.h),
                         child: Text(
                           l10n.reportsNoExpenseMessage,
-                          style: TextStyle(color: AppColors.muted, fontSize: 13.sp),
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13.sp,
+                          ),
                         ),
                       )
                     else
@@ -161,8 +202,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         _CategoryRow(
                           label: categoryNames[entry.key] ?? entry.key,
                           value: totalExpense <= 0
-                              ? '¥ ${entry.value.toStringAsFixed(2)}'
-                              : '¥ ${entry.value.toStringAsFixed(2)} · ${(entry.value / totalExpense * 100).toStringAsFixed(0)}%',
+                              ? _money(context, entry.value)
+                              : l10n.reportsCategoryAmountShare(
+                                  _money(context, entry.value),
+                                  (entry.value / totalExpense * 100)
+                                      .toStringAsFixed(0),
+                                ),
                         ),
                   ],
                 ),
@@ -177,46 +222,34 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('家庭 / 朋友分摊', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft,
-                        borderRadius: BorderRadius.circular(999.r),
-                      ),
-                      child: Text('2 笔未结算',
-                          style: TextStyle(color: AppColors.accent, fontSize: 12.sp)),
-                    ),
-                  ],
+                Text(
+                  l10n.reportsBalanceChangeTitle,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                SizedBox(height: 8.h),
-                const _CategoryRow(label: '你应收 Alex', value: '+¥ 240', isIncome: true),
-                const _CategoryRow(label: '你应付 Sam', value: '-¥ 80'),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: 10.h),
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('余额变化', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
                 SizedBox(height: 6.h),
                 Text(
-                  _balanceChangeSummary(monthTransactionsAsync.value, adjustmentsAsync.value,
-                      monthStart, monthEnd),
+                  _balanceChangeSummary(
+                    context,
+                    l10n,
+                    monthTransactionsAsync.value,
+                    adjustmentsAsync.value,
+                    monthStart,
+                    monthEnd,
+                  ),
                   style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
                 ),
                 SizedBox(height: 10.h),
                 FilledButton.tonal(
-                    onPressed: () => context.push(AppRoutes.balanceAdjustmentHistory),
-                    child: Text('查看修改记录', style: TextStyle(fontSize: 13.sp))),
+                  onPressed: () =>
+                      context.push(AppRoutes.balanceAdjustmentHistory),
+                  child: Text(
+                    l10n.reportsViewBalanceHistoryButton,
+                    style: TextStyle(fontSize: 13.sp),
+                  ),
+                ),
               ],
             ),
           ),
@@ -229,6 +262,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   /// 的 deltaAmount 求和)，两者都固定按自然月计算，和页面顶部的 `_range`
   /// 筛选器无关(这张卡片的文案本身就写死"本月")。
   String _balanceChangeSummary(
+    BuildContext context,
+    AppLocalizations l10n,
     List<Transaction>? monthTransactions,
     List<BalanceAdjustment>? adjustments,
     DateTime monthStart,
@@ -240,17 +275,27 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       if (t.type == TransactionType.income) return sum + t.amount;
       return sum;
     });
-    final monthAdjustments = (adjustments ?? const <BalanceAdjustment>[])
-        .where((a) => !a.adjustedAt.isBefore(monthStart) && a.adjustedAt.isBefore(monthEnd));
-    final netAdjustment = monthAdjustments.fold(0.0, (sum, a) => sum + a.deltaAmount);
-    final txnSign = netTxn >= 0 ? '+' : '';
-    final adjustmentSign = netAdjustment >= 0 ? '+' : '';
-    return '本月交易变化 $txnSign¥${netTxn.toStringAsFixed(0)} · 手动调整 $adjustmentSign¥${netAdjustment.toStringAsFixed(0)}';
+    final monthAdjustments = (adjustments ?? const <BalanceAdjustment>[]).where(
+      (a) =>
+          !a.adjustedAt.isBefore(monthStart) && a.adjustedAt.isBefore(monthEnd),
+    );
+    final netAdjustment = monthAdjustments.fold(
+      0.0,
+      (sum, a) => sum + a.deltaAmount,
+    );
+    return l10n.reportsBalanceChangeSummary(
+      _money(context, netTxn),
+      _money(context, netAdjustment),
+    );
   }
 }
 
 class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.label, required this.value, this.isIncome = false});
+  const _CategoryRow({
+    required this.label,
+    required this.value,
+    this.isIncome = false,
+  });
   final String label;
   final String value;
   final bool isIncome;
@@ -263,12 +308,14 @@ class _CategoryRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(fontSize: 14.sp)),
-          Text(value,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: isIncome ? AppColors.accent : AppColors.ink,
-              )),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: isIncome ? AppColors.accent : AppColors.ink,
+            ),
+          ),
         ],
       ),
     );

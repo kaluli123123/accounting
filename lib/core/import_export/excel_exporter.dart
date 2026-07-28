@@ -11,15 +11,12 @@ import '../categories/domain/category_repository.dart';
 /// 生成。只负责数据组装，不涉及文件落盘/分享(那部分在
 /// `excel_export_page.dart`)，方便脱离 UI 单独验证工作表内容。
 class ExcelExporter {
-  ExcelExporter({
-    required TransactionRepository transactionRepository,
-    required BudgetRepository budgetRepository,
-    required AccountRepository accountRepository,
-    required CategoryRepository categoryRepository,
-  })  : _transactionRepository = transactionRepository,
-        _budgetRepository = budgetRepository,
-        _accountRepository = accountRepository,
-        _categoryRepository = categoryRepository;
+  ExcelExporter(
+    this._transactionRepository,
+    this._budgetRepository,
+    this._accountRepository,
+    this._categoryRepository,
+  );
 
   final TransactionRepository _transactionRepository;
   final BudgetRepository _budgetRepository;
@@ -64,10 +61,17 @@ class ExcelExporter {
     return workbook.encode() ?? const <int>[];
   }
 
-  Future<void> _writeTransactionsSheet(Excel workbook, DateTime start, DateTime end) async {
+  Future<void> _writeTransactionsSheet(
+    Excel workbook,
+    DateTime start,
+    DateTime end,
+  ) async {
     final categoryNames = await _loadCategoryNames();
     final accountNames = await _loadAccountNames();
-    final transactions = await _transactionRepository.getByDateRange(start, end);
+    final transactions = await _transactionRepository.getByDateRange(
+      start,
+      end,
+    );
 
     final sheet = workbook['流水'];
     sheet.appendRow([
@@ -86,9 +90,11 @@ class ExcelExporter {
         TextCellValue(_formatDate(txn.occurredAt)),
         TextCellValue(_transactionTypeLabels[txn.type] ?? ''),
         TextCellValue(isTransfer ? '' : (categoryNames[txn.categoryId] ?? '')),
-        TextCellValue(isTransfer
-            ? (accountNames[txn.fromAccountId] ?? '')
-            : (accountNames[txn.accountId] ?? '')),
+        TextCellValue(
+          isTransfer
+              ? (accountNames[txn.fromAccountId] ?? '')
+              : (accountNames[txn.accountId] ?? ''),
+        ),
         TextCellValue(isTransfer ? (accountNames[txn.toAccountId] ?? '') : ''),
         TextCellValue(txn.merchant ?? ''),
         TextCellValue(txn.note ?? ''),
@@ -97,7 +103,11 @@ class ExcelExporter {
     }
   }
 
-  Future<void> _writeBudgetsSheet(Excel workbook, DateTime start, DateTime end) async {
+  Future<void> _writeBudgetsSheet(
+    Excel workbook,
+    DateTime start,
+    DateTime end,
+  ) async {
     final categoryNames = await _loadCategoryNames();
     final budgets = await _budgetRepository.getAll();
 
@@ -109,8 +119,11 @@ class ExcelExporter {
       TextCellValue('剩余'),
     ]);
     for (final budget in budgets) {
-      final spent =
-          await _transactionRepository.sumExpenseByCategory(budget.categoryId, start, end);
+      final spent = await _transactionRepository.sumExpenseByCategory(
+        budget.categoryId,
+        start,
+        end,
+      );
       sheet.appendRow([
         TextCellValue(categoryNames[budget.categoryId] ?? budget.categoryId),
         DoubleCellValue(budget.amountLimit),
@@ -126,8 +139,9 @@ class ExcelExporter {
     DateTime end,
   ) async {
     final accountNames = await _loadAccountNames();
-    final adjustments = (await _accountRepository.getAllAdjustments())
-        .where((a) => !a.adjustedAt.isBefore(start) && a.adjustedAt.isBefore(end));
+    final adjustments = (await _accountRepository.getAllAdjustments()).where(
+      (a) => !a.adjustedAt.isBefore(start) && a.adjustedAt.isBefore(end),
+    );
 
     final sheet = workbook['余额'];
     sheet.appendRow([
@@ -140,7 +154,9 @@ class ExcelExporter {
     ]);
     for (final adjustment in adjustments) {
       sheet.appendRow([
-        TextCellValue(accountNames[adjustment.accountId] ?? adjustment.accountId),
+        TextCellValue(
+          accountNames[adjustment.accountId] ?? adjustment.accountId,
+        ),
         TextCellValue(_formatDateTime(adjustment.adjustedAt)),
         DoubleCellValue(adjustment.previousBalance),
         DoubleCellValue(adjustment.newBalance),

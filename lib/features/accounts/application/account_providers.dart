@@ -28,13 +28,23 @@ class AccountList extends _$AccountList {
     required AccountKind kind,
     required String currencyCode,
     required double initialBalance,
+    required AccountOwnerType ownerType,
   }) async {
     await _repository.createAccount(
       name: name,
       kind: kind,
       currencyCode: currencyCode,
       initialBalance: initialBalance,
+      ownerType: ownerType,
     );
+  }
+
+  /// 修改账户归属，账户流会自动把变更推送到账户管理页与共同账本。
+  Future<void> setOwnerType({
+    required String accountId,
+    required AccountOwnerType ownerType,
+  }) async {
+    await _repository.setOwnerType(accountId, ownerType);
   }
 
   /// 手动把账户余额改成 `newBalance`，仓库层会在同一事务里生成审计记录，

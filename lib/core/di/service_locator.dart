@@ -6,6 +6,8 @@ import '../../features/auth/data/firebase_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/budgets/data/drift_budget_repository.dart';
 import '../../features/budgets/domain/budget_repository.dart';
+import '../../features/planning/data/drift_planning_repository.dart';
+import '../../features/planning/domain/planning_repository.dart';
 import '../../features/transactions/data/drift_transaction_repository.dart';
 import '../../features/transactions/domain/transaction_repository.dart';
 import '../categories/data/drift_category_repository.dart';
@@ -23,9 +25,19 @@ void setupServiceLocator() {
   // (比如记账同时改交易+账户余额+预算)能落在同一个 db 事务里。
   getIt.registerLazySingleton<AppDatabase>(() => AppDatabase());
   getIt.registerLazySingleton<AuthRepository>(() => FirebaseAuthRepository());
-  getIt.registerLazySingleton<CategoryRepository>(() => DriftCategoryRepository(getIt<AppDatabase>()));
-  getIt.registerLazySingleton<AccountRepository>(() => DriftAccountRepository(getIt<AppDatabase>()));
+  getIt.registerLazySingleton<CategoryRepository>(
+    () => DriftCategoryRepository(getIt<AppDatabase>()),
+  );
+  getIt.registerLazySingleton<AccountRepository>(
+    () => DriftAccountRepository(getIt<AppDatabase>()),
+  );
   getIt.registerLazySingleton<TransactionRepository>(
-      () => DriftTransactionRepository(getIt<AppDatabase>()));
-  getIt.registerLazySingleton<BudgetRepository>(() => DriftBudgetRepository(getIt<AppDatabase>()));
+    () => DriftTransactionRepository(getIt<AppDatabase>()),
+  );
+  getIt.registerLazySingleton<BudgetRepository>(
+    () => DriftBudgetRepository(getIt<AppDatabase>()),
+  );
+  getIt.registerLazySingleton<PlanningRepository>(
+    () => DriftPlanningRepository(getIt<AppDatabase>()),
+  );
 }

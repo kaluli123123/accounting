@@ -14,9 +14,9 @@ part 'excel_export_providers.g.dart';
 @riverpod
 ExcelExporter excelExporter(Ref ref) {
   return ExcelExporter(
-    transactionRepository: getIt<TransactionRepository>(),
-    budgetRepository: getIt<BudgetRepository>(),
-    accountRepository: getIt<AccountRepository>(),
-    categoryRepository: getIt<CategoryRepository>(),
+    getIt<TransactionRepository>(),
+    getIt<BudgetRepository>(),
+    getIt<AccountRepository>(),
+    getIt<CategoryRepository>(),
   );
 }

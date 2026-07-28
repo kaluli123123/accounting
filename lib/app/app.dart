@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../core/router/app_router.dart';
+import '../core/security/app_security_layer.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_mode_controller.dart';
 import '../l10n/app_localizations.dart';
@@ -18,14 +19,16 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
-    final themeMode = ref.watch(themeModeControllerProvider).value ?? ThemeMode.system;
+    final themeMode =
+        ref.watch(themeModeControllerProvider).value ?? ThemeMode.system;
 
     return ScreenUtilInit(
       designSize: kDesignSize,
       minTextAdapt: true,
       builder: (context, child) {
         return MaterialApp.router(
-          title: 'accounting',
+          onGenerateTitle: (context) =>
+              AppLocalizations.of(context)?.appTitle ?? '',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
@@ -33,6 +36,8 @@ class App extends ConsumerWidget {
           routerConfig: router,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) =>
+              AppSecurityLayer(child: child ?? const SizedBox.shrink()),
         );
       },
     );

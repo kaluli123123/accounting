@@ -55,4 +55,4 @@ final class ExcelExporterProvider
   }
 }
 
-String _$excelExporterHash() => r'99aec71c25f6059248902d14660ad101eeed7123';
+String _$excelExporterHash() => r'ceeb6918ae8cac7bed3c0c4b766309e39cc9943d';

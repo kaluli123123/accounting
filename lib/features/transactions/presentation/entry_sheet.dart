@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../accounts/application/account_providers.dart';
 import '../../accounts/domain/account.dart';
+import '../../accounts/presentation/account_display_name.dart';
 import '../application/entry_controller.dart';
 import '../domain/transaction.dart';
 import 'category_picker_sheet.dart';
@@ -18,14 +19,13 @@ import 'currency_picker_sheet.dart';
 /// "记一笔"底部弹窗：支出/收入/转账 tab + 计算器式金额键盘 + 一列字段行
 /// (分类/账户/成员/商家/备注)，日期/项目默认收在底部胶囊里、点开才展开
 /// 成列表里的一行，对齐产品调研截图的排版。
-/// 还没有接 Firestore(见 CLAUDE.md/AGENTS.md"尚未完成"一节)，保存时只
-/// 弹出确认提示并关闭弹窗，和原型自身的 alert() 占位程度一致。
-///
 /// [initialAttachment] 由"最新截图"全局悬浮提示（见 app_shell.dart）传入，
 /// 打开时直接把该截图预附为凭证图片展示；不传时（原有 FAB 入口）行为不变。
+/// [prefill] 来自记账模板，只预填字段，不会自动保存正式交易。
 Future<void> showEntrySheet(
   BuildContext context, {
   ScreenshotSuggestion? initialAttachment,
+  TransactionPrefill? prefill,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -33,18 +33,18 @@ Future<void> showEntrySheet(
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
     ),
-    builder: (context) =>
-        _EntrySheetContent(initialAttachment: initialAttachment),
+    builder: (context) => _EntrySheetContent(
+      initialAttachment: initialAttachment,
+      prefill: prefill,
+    ),
   );
 }
 
-const _projects = ['日常开销', '装修', '旅行', '其他'];
-const _typeLabels = ['支出', '收入', '转账'];
-
 class _EntrySheetContent extends ConsumerStatefulWidget {
-  const _EntrySheetContent({this.initialAttachment});
+  const _EntrySheetContent({this.initialAttachment, this.prefill});
 
   final ScreenshotSuggestion? initialAttachment;
+  final TransactionPrefill? prefill;
 
   @override
   ConsumerState<_EntrySheetContent> createState() => _EntrySheetContentState();
@@ -60,8 +60,6 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   Account? _account;
   Account? _toAccount;
   bool _saving = false;
-  String? _member;
-  String? _project;
   DateTime _date = DateTime.now();
   final _merchantController = TextEditingController();
   final _noteController = TextEditingController();
@@ -70,12 +68,6 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   // 由"最新截图"悬浮提示预附的凭证图片；只做展示，不做 OCR 自动识别
   // (见 CLAUDE.md"OCR/AI 识别结果只能预填表单不能自动写入交易记录"一条)。
   ScreenshotSuggestion? _attachedScreenshot;
-
-  // 日期/项目默认收在底部胶囊里，点一下才在上面展开成一行；点这一行的 ×
-  // 再收回底部胶囊。分类/账户/成员/商家/备注是恒定展示的核心字段，不参与
-  // 这套展开/收起。
-  bool _dateExpanded = false;
-  bool _projectExpanded = false;
 
   // 记录"金额末尾的字符是不是刚由某个 +/- 或 ×/÷ 键写入的"：连续点同一个
   // 双态键要替换掉末尾这一个运算符并在 first/second 间切换；一旦被数字、
@@ -89,10 +81,53 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
     super.initState();
     // 备注拿到焦点时系统软键盘会弹出，这里只负责在焦点变化时触发重建；
     // 真正"要不要显示自定义键盘"的判断放在 build() 里读 hasFocus，避免
-    // 维护一份重复的布尔状态。商家/成员改成弹对话框编辑(_promptText)，
+    // 维护一份重复的布尔状态。商家改成弹对话框编辑(_promptText)，
     // 不再有常驻的输入框和焦点需要跟踪。
     _noteFocus.addListener(_handleTextFieldFocusChange);
     _attachedScreenshot = widget.initialAttachment;
+    final prefill = widget.prefill;
+    if (prefill != null) {
+      _typeIndex = prefill.type.index.clamp(0, 2);
+      _displayValue = prefill.amount.toStringAsFixed(2);
+      _evaluated = true;
+      _currency = currencyOptions.firstWhere(
+        (currency) => currency.code == prefill.currencyCode,
+        orElse: () => _currency,
+      );
+      if (prefill.categoryId != null) {
+        _selectedCategory = CategoryPickResult(
+          categoryId: prefill.categoryId!,
+          categoryName: prefill.categoryLabel ?? prefill.categoryId!,
+          subcategoryName: '',
+        );
+      }
+      _merchantController.text = prefill.merchant ?? '';
+      _noteController.text = prefill.note ?? '';
+      unawaited(_resolvePrefillAccounts(prefill));
+    }
+  }
+
+  /// 将模板中的账户 ID 解析成当前账户实体；账户已不存在时保持未选择，
+  /// 让用户在保存前重新指定，避免静默写入错误账户。
+  Future<void> _resolvePrefillAccounts(TransactionPrefill prefill) async {
+    final accounts = await ref.read(accountListProvider.future);
+    if (!mounted) return;
+    Account? findAccount(String? id) {
+      if (id == null) return null;
+      for (final account in accounts) {
+        if (account.id == id) return account;
+      }
+      return null;
+    }
+
+    setState(() {
+      _account = findAccount(
+        prefill.type == TransactionType.transfer
+            ? prefill.fromAccountId
+            : prefill.accountId,
+      );
+      _toAccount = findAccount(prefill.toAccountId);
+    });
   }
 
   void _handleTextFieldFocusChange() => setState(() {});
@@ -178,9 +213,13 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
     if (!_evaluated) {
       final result = _evaluateExpression(_displayValue);
       if (result == null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('请输入正确的金额表达式')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.entryInvalidExpressionError,
+            ),
+          ),
+        );
         return;
       }
       setState(() {
@@ -198,8 +237,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   Future<void> _save() async {
     if (_saving) return;
     final l10n = AppLocalizations.of(context)!;
-    void notify(String message) =>
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    void notify(String message) => ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
 
     final amount = double.tryParse(_displayValue);
     if (amount == null || amount <= 0) {
@@ -220,33 +260,50 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
         notify(l10n.entrySameAccountError);
         return;
       }
+      if (_account!.currencyCode != _toAccount!.currencyCode) {
+        notify(l10n.entryAccountCurrencyMismatchError);
+        return;
+      }
     } else if (_account == null) {
       notify(l10n.entryAccountRequiredError);
+      return;
+    } else if (_account!.currencyCode != _currency.code) {
+      notify(l10n.entryAccountCurrencyMismatchError);
       return;
     }
 
     setState(() => _saving = true);
     try {
-      await ref.read(entryControllerProvider.notifier).saveEntry(
+      await ref
+          .read(entryControllerProvider.notifier)
+          .saveEntry(
             type: type,
             amount: amount,
             currencyCode: _currency.code,
             occurredAt: _date,
-            categoryId: type == TransactionType.transfer ? null : _selectedCategory?.categoryId,
+            categoryId: type == TransactionType.transfer
+                ? null
+                : _selectedCategory?.categoryId,
             accountId: type == TransactionType.transfer ? null : _account?.id,
-            fromAccountId: type == TransactionType.transfer ? _account?.id : null,
-            toAccountId: type == TransactionType.transfer ? _toAccount?.id : null,
+            fromAccountId: type == TransactionType.transfer
+                ? _account?.id
+                : null,
+            toAccountId: type == TransactionType.transfer
+                ? _toAccount?.id
+                : null,
             merchant: _merchantController.text.trim().isEmpty
                 ? null
                 : _merchantController.text.trim(),
-            note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+            note: _noteController.text.trim().isEmpty
+                ? null
+                : _noteController.text.trim(),
           );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
     if (!mounted) return;
     Navigator.of(context).pop();
-    notify('已保存这笔记账');
+    notify(l10n.entrySavedSnackbar);
   }
 
   Future<void> _pickDate() async {
@@ -262,31 +319,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   String get _dateLabel =>
       '${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}';
 
-  /// 底部"日期"胶囊收起时显示的文案：当前日期就是今天则显示"今天 MM月DD日"，
-  /// 否则只显示 MM月DD日，不强行套用"今天"这个词。
-  String get _dateChipLabel {
-    final now = DateTime.now();
-    final isToday =
-        _date.year == now.year &&
-        _date.month == now.month &&
-        _date.day == now.day;
-    final monthDay =
-        '${_date.month.toString().padLeft(2, '0')}月${_date.day.toString().padLeft(2, '0')}日';
-    return isToday ? '今天 $monthDay' : monthDay;
-  }
-
   Future<void> _openCategoryPicker() async {
     final picked = await showCategoryPicker(context);
     if (picked != null) setState(() => _selectedCategory = picked);
-  }
-
-  Future<void> _openCurrencyPicker() async {
-    final picked = await showCurrencyPicker(context, _currency.code);
-    if (picked != null) {
-      setState(
-        () => _currency = currencyOptions.firstWhere((c) => c.code == picked),
-      );
-    }
   }
 
   /// 账户选择弹窗：数据来自真实的 [accountListProvider](Task 3/4)，不再是
@@ -305,60 +340,48 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
       builder: (context) => const _AccountPickerSheet(),
     );
     if (picked == null) return;
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (isDestination &&
+        _account != null &&
+        picked.currencyCode != _account!.currencyCode) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.entryAccountCurrencyMismatchError)),
+      );
+      return;
+    }
     setState(() {
       if (isDestination) {
         _toAccount = picked;
       } else {
         _account = picked;
+        _toAccount = _toAccount?.currencyCode == picked.currencyCode
+            ? _toAccount
+            : null;
       }
+      _currency = currencyOptions.firstWhere(
+        (currency) => currency.code == picked.currencyCode,
+        orElse: () => CurrencyOption(
+          code: picked.currencyCode,
+          symbol: picked.currencyCode,
+        ),
+      );
     });
   }
 
-  Future<void> _pickProject() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final project in _projects)
-              ListTile(
-                title: Text(project),
-                onTap: () => Navigator.of(context).pop(project),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null) setState(() => _project = picked);
-  }
-
   Future<void> _editMerchant() async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await _promptText(
       context,
-      title: '商家',
+      title: l10n.entryMerchantFieldLabel,
       initialValue: _merchantController.text,
     );
     if (result != null) setState(() => _merchantController.text = result);
   }
 
-  Future<void> _editMember() async {
-    final result = await _promptText(
-      context,
-      title: '成员',
-      initialValue: _member ?? '',
-    );
-    if (result != null) {
-      setState(() => _member = result.isEmpty ? null : result);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final media = MediaQuery.of(context);
     // Sheet 固定高度、顶部只留一小段"露出"间距，让它始终读作浮层而不是
     // 整页；键盘弹起时 viewInsets.bottom 变大，这里先扣掉，外层 Padding
@@ -387,7 +410,7 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '记一笔',
+                        l10n.entrySheetTitle,
                         style: TextStyle(
                           fontSize: 20.sp,
                           fontWeight: FontWeight.w700,
@@ -395,6 +418,11 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                       ),
                       SizedBox(height: 12.h),
                       _TypeTabs(
+                        labels: [
+                          l10n.transactionTypeExpenseLabel,
+                          l10n.transactionTypeIncomeLabel,
+                          l10n.transactionTypeTransferLabel,
+                        ],
                         selectedIndex: _typeIndex,
                         onSelected: (i) => setState(() => _typeIndex = i),
                       ),
@@ -417,14 +445,19 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                                     ),
                                   ),
                                 ),
-                                _PhotoCaptureButton(
-                                  attachedThumbnail:
-                                      _attachedScreenshot?.thumbnail,
-                                  onTap: () => ScaffoldMessenger.of(context)
-                                      .showSnackBar(
-                                        const SnackBar(content: Text('拍照识别')),
-                                      ),
-                                ),
+                                if (_attachedScreenshot?.thumbnail != null)
+                                  _PhotoCaptureButton(
+                                    attachedThumbnail:
+                                        _attachedScreenshot!.thumbnail!,
+                                    onTap: () => ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              l10n.settingsOcrConfigurationMessage,
+                                            ),
+                                          ),
+                                        ),
+                                  ),
                               ],
                             ),
                           ),
@@ -453,48 +486,44 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                           children: [
                             _FieldRow(
                               icon: Icons.grid_view_rounded,
-                              label: '分类',
-                              value: _selectedCategory
-                                      ?.displayLabel
-                                      .replaceAll(' / ', ' > ') ??
-                                  '请选择分类',
+                              label: l10n.entryCategoryFieldLabel,
+                              value:
+                                  _selectedCategory?.displayLabel.replaceAll(
+                                    ' / ',
+                                    ' > ',
+                                  ) ??
+                                  l10n.entryCategoryPlaceholder,
                               placeholder: _selectedCategory == null,
                               onTap: _openCategoryPicker,
                             ),
                             _FieldRow(
                               icon: Icons.credit_card_outlined,
-                              label: '账户',
+                              label: l10n.entryAccountFieldLabel,
                               value: _account == null
-                                  ? '请选择账户'
-                                  : '${_account!.name} (${_currency.code})',
+                                  ? l10n.entryAccountPlaceholder
+                                  : '${accountDisplayName(l10n, _account!)} (${_currency.code})',
                               placeholder: _account == null,
                               onTap: _pickAccount,
                             ),
                             if (_typeIndex == 2)
                               _FieldRow(
                                 icon: Icons.credit_card_outlined,
-                                label: AppLocalizations.of(context)!.entryToAccountFieldLabel,
+                                label: AppLocalizations.of(
+                                  context,
+                                )!.entryToAccountFieldLabel,
                                 value: _toAccount == null
-                                    ? AppLocalizations.of(context)!.entryToAccountPlaceholder
-                                    : '${_toAccount!.name} (${_currency.code})',
+                                    ? AppLocalizations.of(
+                                        context,
+                                      )!.entryToAccountPlaceholder
+                                    : '${accountDisplayName(l10n, _toAccount!)} (${_currency.code})',
                                 placeholder: _toAccount == null,
                                 onTap: () => _pickAccount(isDestination: true),
                               ),
                             _FieldRow(
-                              icon: Icons.person_outline,
-                              label: '成员',
-                              value: _member ?? '(无成员)',
-                              placeholder: _member == null,
-                              onTap: _editMember,
-                              onClear: _member == null
-                                  ? null
-                                  : () => setState(() => _member = null),
-                            ),
-                            _FieldRow(
                               icon: Icons.storefront_outlined,
-                              label: '商家',
+                              label: l10n.entryMerchantFieldLabel,
                               value: _merchantController.text.isEmpty
-                                  ? '(无商家)'
+                                  ? l10n.entryNoMerchantPlaceholder
                                   : _merchantController.text,
                               placeholder: _merchantController.text.isEmpty,
                               onTap: _editMerchant,
@@ -502,27 +531,12 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                                   ? null
                                   : () => setState(_merchantController.clear),
                             ),
-                            if (_dateExpanded)
-                              _FieldRow(
-                                icon: Icons.calendar_today_outlined,
-                                label: '日期',
-                                value: _dateLabel,
-                                onTap: _pickDate,
-                                onClear: () =>
-                                    setState(() => _dateExpanded = false),
-                              ),
-                            if (_projectExpanded)
-                              _FieldRow(
-                                icon: Icons.folder_outlined,
-                                label: '项目',
-                                value: _project ?? '请选择项目',
-                                placeholder: _project == null,
-                                onTap: _pickProject,
-                                onClear: () => setState(() {
-                                  _projectExpanded = false;
-                                  _project = null;
-                                }),
-                              ),
+                            _FieldRow(
+                              icon: Icons.calendar_today_outlined,
+                              label: l10n.entryDateFieldLabel,
+                              value: _dateLabel,
+                              onTap: _pickDate,
+                            ),
                             Padding(
                               padding: EdgeInsets.symmetric(vertical: 12.h),
                               child: Row(
@@ -537,7 +551,7 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                                   SizedBox(
                                     width: 56.w,
                                     child: Text(
-                                      '备注',
+                                      l10n.entryNoteFieldLabel,
                                       style: TextStyle(fontSize: 14.sp),
                                     ),
                                   ),
@@ -551,7 +565,7 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                                       decoration: InputDecoration(
                                         isDense: true,
                                         border: InputBorder.none,
-                                        hintText: '可选',
+                                        hintText: l10n.entryOptionalHint,
                                         hintStyle: TextStyle(
                                           fontSize: 14.sp,
                                           color: AppColors.muted,
@@ -565,27 +579,6 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                           ],
                         ),
                       ),
-                      if (!_dateExpanded || !_projectExpanded) ...[
-                        SizedBox(height: 12.h),
-                        Wrap(
-                          spacing: 8.w,
-                          runSpacing: 8.h,
-                          children: [
-                            if (!_dateExpanded)
-                              _OptionalFieldChip(
-                                label: _dateChipLabel,
-                                onTap: () =>
-                                    setState(() => _dateExpanded = true),
-                              ),
-                            if (!_projectExpanded)
-                              _OptionalFieldChip(
-                                label: '项目',
-                                onTap: () =>
-                                    setState(() => _projectExpanded = true),
-                              ),
-                          ],
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -599,8 +592,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                     onClear: _clear,
                     onDualOperator: _dualOperator,
                     currency: _currency,
-                    onCurrencyTap: _openCurrencyPicker,
-                    equalOrSaveLabel: _evaluated ? '保存' : '=',
+                    equalOrSaveLabel: _evaluated
+                        ? AppLocalizations.of(context)!.accountDialogSave
+                        : '=',
                     onEqualOrSave: _evaluateOrSave,
                   ),
                 ),
@@ -673,6 +667,7 @@ Future<String?> _promptText(
   required String title,
   required String initialValue,
 }) async {
+  final l10n = AppLocalizations.of(context)!;
   final controller = TextEditingController(text: initialValue);
   try {
     return await showDialog<String>(
@@ -683,12 +678,12 @@ Future<String?> _promptText(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
+            child: Text(l10n.categoryDialogCancel),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('确定'),
+            child: Text(l10n.entryDialogConfirm),
           ),
         ],
       ),
@@ -699,8 +694,13 @@ Future<String?> _promptText(
 }
 
 class _TypeTabs extends StatelessWidget {
-  const _TypeTabs({required this.selectedIndex, required this.onSelected});
+  const _TypeTabs({
+    required this.labels,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
 
+  final List<String> labels;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
@@ -714,7 +714,7 @@ class _TypeTabs extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (var i = 0; i < _typeLabels.length; i++)
+          for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
                 onTap: () => onSelected(i),
@@ -728,7 +728,7 @@ class _TypeTabs extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    _typeLabels[i],
+                    labels[i],
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
@@ -753,7 +753,6 @@ class _EntryKeypad extends StatelessWidget {
     required this.onClear,
     required this.onDualOperator,
     required this.currency,
-    required this.onCurrencyTap,
     required this.equalOrSaveLabel,
     required this.onEqualOrSave,
   });
@@ -763,7 +762,6 @@ class _EntryKeypad extends StatelessWidget {
   final VoidCallback onClear;
   final void Function(String key, String first, String second) onDualOperator;
   final CurrencyOption currency;
-  final VoidCallback onCurrencyTap;
   final String equalOrSaveLabel;
   final VoidCallback onEqualOrSave;
 
@@ -773,7 +771,7 @@ class _EntryKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget keyContainer(
       Widget child,
-      VoidCallback onTap, {
+      VoidCallback? onTap, {
       VoidCallback? onLongPress,
       Color? background,
     }) {
@@ -868,12 +866,12 @@ class _EntryKeypad extends StatelessWidget {
                   ),
                   SizedBox(height: 1.h),
                   Text(
-                    currency.name,
+                    currency.code,
                     style: TextStyle(fontSize: 9.sp, color: _operatorColor),
                   ),
                 ],
               ),
-              onCurrencyTap,
+              null,
             ),
             key('0', () => onDigit('0')),
             key('.', () => onDigit('.')),
@@ -897,6 +895,7 @@ class _AccountPickerSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final accountsAsync = ref.watch(accountListProvider);
     return SafeArea(
       child: accountsAsync.when(
@@ -906,14 +905,16 @@ class _AccountPickerSheet extends ConsumerWidget {
         ),
         error: (e, st) => Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('账户加载失败：$e'),
+          child: Text(
+            AppLocalizations.of(context)!.accountLoadErrorMessage(e.toString()),
+          ),
         ),
         data: (accounts) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final account in accounts)
               ListTile(
-                title: Text(account.name),
+                title: Text(accountDisplayName(l10n, account)),
                 onTap: () => Navigator.of(context).pop(account),
               ),
           ],
@@ -985,45 +986,18 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-/// 底部"日期/项目"这类可选字段的收起态：一个小胶囊，点一下把对应字段
-/// 展开成上面的 _FieldRow。
-class _OptionalFieldChip extends StatelessWidget {
-  const _OptionalFieldChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(999.r),
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE8EEE9),
-          borderRadius: BorderRadius.circular(999.r),
-        ),
-        child: Text(label, style: TextStyle(fontSize: 13.sp)),
-      ),
-    );
-  }
-}
-
-/// 金额右侧的"拍照"占位按钮，对应原型截图里金额区右上角的相机图标；
-/// 拍照识别 OCR 功能还没做(见 CLAUDE.md 路线图 P1)，先只弹提示。
-/// [attachedThumbnail] 非空时（由"最新截图"悬浮提示预附，见 showEntrySheet
-/// 的 initialAttachment）改显示这张截图缩略图和"已附截图"文案，点击行为
-/// 不变，仍是占位 SnackBar。
+/// 显示由最新截图提示预附的缩略图；点击只解释 OCR 配置状态。
 class _PhotoCaptureButton extends StatelessWidget {
-  const _PhotoCaptureButton({required this.onTap, this.attachedThumbnail});
+  const _PhotoCaptureButton({
+    required this.onTap,
+    required this.attachedThumbnail,
+  });
 
   final VoidCallback onTap;
-  final Uint8List? attachedThumbnail;
+  final Uint8List attachedThumbnail;
 
   @override
   Widget build(BuildContext context) {
-    final thumbnail = attachedThumbnail;
     return InkWell(
       borderRadius: BorderRadius.circular(14.r),
       onTap: onTap,
@@ -1035,42 +1009,26 @@ class _PhotoCaptureButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(color: AppColors.line),
         ),
-        child: thumbnail == null
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.camera_alt_outlined,
-                    color: AppColors.accent,
-                    size: 20.sp,
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    '拍照',
-                    style: TextStyle(fontSize: 10.sp, color: AppColors.muted),
-                  ),
-                ],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8.r),
-                    child: Image.memory(
-                      thumbnail,
-                      width: 28.w,
-                      height: 28.w,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    AppLocalizations.of(context)!.screenshotSuggestionAttachedLabel,
-                    style: TextStyle(fontSize: 9.sp, color: AppColors.muted),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8.r),
+              child: Image.memory(
+                attachedThumbnail,
+                width: 28.w,
+                height: 28.w,
+                fit: BoxFit.cover,
               ),
+            ),
+            SizedBox(height: 2.h),
+            Text(
+              AppLocalizations.of(context)!.screenshotSuggestionAttachedLabel,
+              style: TextStyle(fontSize: 9.sp, color: AppColors.muted),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

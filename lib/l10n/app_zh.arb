@@ -456,5 +456,721 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsDataTransferTitle": "数据导入 / 导出",
+  "@settingsDataTransferTitle": {
+    "description": "设置页数据导入导出入口标题"
+  },
+  "settingsDataTransferSubtitle": "CSV / Excel 导入导出，支持批次回滚",
+  "@settingsDataTransferSubtitle": {
+    "description": "设置页数据导入导出入口说明"
+  },
+  "csvTransferPageTitle": "数据导入 / 导出",
+  "@csvTransferPageTitle": {
+    "description": "CSV 数据迁移页面标题"
+  },
+  "csvImportSectionTitle": "导入 CSV / Excel",
+  "@csvImportSectionTitle": {
+    "description": "CSV 导入区块标题"
+  },
+  "csvSelectFileButton": "选择 CSV 文件",
+  "@csvSelectFileButton": {
+    "description": "打开系统文件选择器的按钮文案"
+  },
+  "excelSelectFileButton": "选择 Excel 文件",
+  "@excelSelectFileButton": {
+    "description": "打开系统文件选择器并选择 Excel 文件的按钮文案"
+  },
+  "csvPreviewSummary": "共 {total} 行 · 可导入 {importable} · 重复 {duplicates} · 失败 {failed}",
+  "@csvPreviewSummary": {
+    "description": "CSV 导入预览统计",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "importable": {
+        "type": "int"
+      },
+      "duplicates": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "csvConfirmImportButton": "确认导入 {count} 笔",
+  "@csvConfirmImportButton": {
+    "description": "确认 CSV 导入按钮",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "csvImportSuccess": "已导入 {count} 笔交易",
+  "@csvImportSuccess": {
+    "description": "CSV 导入成功提示",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "csvOperationFailed": "操作失败：{error}",
+  "@csvOperationFailed": {
+    "description": "CSV 导入导出操作失败提示",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "csvRecentBatchesTitle": "最近导入",
+  "@csvRecentBatchesTitle": {
+    "description": "CSV 最近导入批次区块标题"
+  },
+  "csvNoBatchesMessage": "还没有可回滚的导入批次",
+  "@csvNoBatchesMessage": {
+    "description": "没有历史导入批次时的占位提示"
+  },
+  "csvBatchSummary": "{date} · {count} 笔",
+  "@csvBatchSummary": {
+    "description": "历史导入批次摘要",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "csvRollbackTooltip": "撤销这次导入",
+  "@csvRollbackTooltip": {
+    "description": "撤销导入批次按钮的无障碍提示"
+  },
+  "csvRollbackDialogTitle": "撤销导入",
+  "@csvRollbackDialogTitle": {
+    "description": "撤销导入确认弹窗标题"
+  },
+  "csvRollbackDialogMessage": "将删除这次导入的 {count} 笔交易，并恢复相关账户余额。",
+  "@csvRollbackDialogMessage": {
+    "description": "撤销导入确认提示",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "csvRollbackConfirmButton": "确认撤销",
+  "@csvRollbackConfirmButton": {
+    "description": "撤销导入确认按钮"
+  },
+  "csvRollbackSuccess": "已撤销这次导入",
+  "@csvRollbackSuccess": {
+    "description": "撤销导入成功提示"
+  },
+  "csvExportSectionTitle": "导出 CSV",
+  "@csvExportSectionTitle": {
+    "description": "CSV 导出区块标题"
+  },
+  "csvExportButton": "导出并分享 CSV",
+  "@csvExportButton": {
+    "description": "生成并分享 CSV 的按钮文案"
+  },
+  "csvOpenExcelExport": "需要预算和余额记录？导出 Excel",
+  "@csvOpenExcelExport": {
+    "description": "前往 Excel 导出页的按钮文案"
+  },
+  "csvIssueLine": "第 {row} 行：{message}",
+  "@csvIssueLine": {
+    "description": "CSV 导入问题的行号与原因",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueMissingHeaders": "缺少必要列：{value}",
+  "@csvIssueMissingHeaders": {
+    "description": "CSV 缺少必要表头",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueInvalidColumnCount": "列数与表头不一致",
+  "@csvIssueInvalidColumnCount": {
+    "description": "CSV 数据行列数错误"
+  },
+  "csvIssueInvalidDate": "日期无效：{value}",
+  "@csvIssueInvalidDate": {
+    "description": "CSV 日期字段错误",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueInvalidType": "交易类型无效：{value}",
+  "@csvIssueInvalidType": {
+    "description": "CSV 交易类型字段错误",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueInvalidAmount": "金额必须是大于 0 的数字：{value}",
+  "@csvIssueInvalidAmount": {
+    "description": "CSV 金额字段错误",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueInvalidCurrency": "币种代码不能为空",
+  "@csvIssueInvalidCurrency": {
+    "description": "CSV 币种字段错误"
+  },
+  "csvIssueCurrencyMismatch": "交易币种 {value} 与所选账户币种不一致",
+  "@csvIssueCurrencyMismatch": {
+    "description": "CSV 交易币种与账户币种不一致",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueMissingCategory": "支出或收入缺少分类",
+  "@csvIssueMissingCategory": {
+    "description": "CSV 支出收入没有分类引用"
+  },
+  "csvIssueUnknownCategory": "找不到分类：{value}",
+  "@csvIssueUnknownCategory": {
+    "description": "CSV 分类引用不存在",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueAmbiguousCategory": "分类名称不唯一：{value}",
+  "@csvIssueAmbiguousCategory": {
+    "description": "CSV 分类名称对应多个分类",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueMissingAccount": "缺少账户",
+  "@csvIssueMissingAccount": {
+    "description": "CSV 交易没有账户引用"
+  },
+  "csvIssueUnknownAccount": "找不到账户：{value}",
+  "@csvIssueUnknownAccount": {
+    "description": "CSV 账户引用不存在",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueAmbiguousAccount": "账户名称不唯一：{value}",
+  "@csvIssueAmbiguousAccount": {
+    "description": "CSV 账户名称对应多个账户",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "csvIssueSameTransferAccount": "转出和转入账户不能相同",
+  "@csvIssueSameTransferAccount": {
+    "description": "CSV 转账使用了同一个转出和转入账户"
+  },
+  "settingsSecuritySectionTitle": "本地安全",
+  "appLockSettingTitle": "生物识别锁",
+  "appLockSettingSubtitle": "离开 App 后锁定，使用生物识别或设备密码解锁",
+  "appLockUnsupportedMessage": "当前设备未设置可用的生物识别或设备密码",
+  "appLockReason": "验证身份以访问记账数据",
+  "appLockScreenTitle": "记账数据已锁定",
+  "appLockScreenMessage": "请验证身份后继续使用",
+  "appLockUnlockButton": "解锁",
+  "appLockAuthenticationFailed": "身份验证失败，请重试",
+  "appLockLoadFailed": "无法读取本地安全设置，账本内容已暂时隐藏",
+  "appLockRetryButton": "重新读取",
+  "raspSettingTitle": "运行环境保护",
+  "raspStatusStarting": "正在启动安全检测",
+  "raspStatusUnsupported": "当前平台不支持移动端风险检测",
+  "raspStatusFailed": "安全检测未能启动",
+  "raspStatusNormal": "未检测到风险",
+  "raspStatusIssues": "检测到 {count} 项环境风险",
+  "@raspStatusIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "raspWarningMessage": "检测到 {count} 项高风险环境信号，请在设置中查看",
+  "@raspWarningMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "raspWarningDismiss": "关闭安全提示",
+  "raspDetailsTitle": "运行环境详情",
+  "raspDetailsMessage": "这些信号不会删除数据或强制退出 App，请确认设备环境可信后再处理敏感财务信息。",
+  "raspThreatHooks": "检测到动态注入或 Hook 工具",
+  "raspThreatDebugger": "检测到调试器",
+  "raspThreatNoPasscode": "设备未设置锁屏密码",
+  "raspThreatSimulator": "App 正在模拟器中运行",
+  "raspThreatAppIntegrity": "App 完整性校验异常",
+  "raspThreatObfuscation": "发布包未启用代码混淆",
+  "raspThreatDeviceBinding": "设备绑定状态异常",
+  "raspThreatUnofficialStore": "App 来自未认可的安装来源",
+  "raspThreatPrivilegedAccess": "设备存在 root 或越狱风险",
+  "raspThreatSecureHardware": "设备缺少可用的安全硬件",
+  "raspThreatSystemVpn": "设备正在使用系统 VPN",
+  "raspThreatDeveloperMode": "设备已开启开发者模式",
+  "raspThreatAdb": "设备已开启 ADB",
+  "raspThreatMalware": "检测到可疑应用或恶意软件",
+  "raspThreatScreenRecording": "检测到屏幕录制",
+  "raspThreatMultipleInstances": "检测到 App 多开",
+  "raspThreatInsecureWifi": "当前 Wi-Fi 环境不安全",
+  "raspThreatTimeSpoofing": "设备时间可能被篡改",
+  "raspThreatLocationSpoofing": "设备位置可能被篡改",
+  "raspThreatAutomation": "检测到自动化控制环境",
+  "accountOwnershipFieldLabel": "账户归属",
+  "accountOwnerIndividualLabel": "个人账户",
+  "accountOwnerSharedLabel": "共同账户",
+  "accountOwnershipDialogTitle": "修改账户归属",
+  "accountKindAndOwner": "{kind} · {owner}",
+  "@accountKindAndOwner": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOwnershipUpdatedSnackbar": "已将「{name}」设为{owner}",
+  "@accountOwnershipUpdatedSnackbar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "familySharedLedgerTitle": "共同账本",
+  "familySharedLedgerDescription": "共同账本按账户归属隔离。共同账户的流水会显示在这里；成员邀请与跨设备同步将在 Firebase 配置后启用。",
+  "familyManageAccountsButton": "管理账户归属",
+  "familySharedAccountsTitle": "共同账户（{count}）",
+  "@familySharedAccountsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyNoSharedAccountsMessage": "还没有共同账户。进入账户管理，将需要共同查看的账户归属改为「共同账户」。",
+  "familyRecentTransactionsTitle": "最近 90 天共同流水",
+  "familyNoSharedTransactionsMessage": "共同账户最近 90 天没有流水",
+  "familyUnknownAccountLabel": "未知账户",
+  "familyTransferAccountLine": "{from} -> {to}",
+  "@familyTransferAccountLine": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "familyTransactionDetailLine": "{account} · {date}",
+  "@familyTransactionDetailLine": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionTypeExpenseLabel": "支出",
+  "transactionTypeIncomeLabel": "收入",
+  "transactionTypeBalanceAdjustmentLabel": "余额调整",
+  "settingsPlanningTitle": "记账模板与现金流计划",
+  "settingsPlanningSubtitle": "常用记账预填、周期收支与单次计划",
+  "planningPageTitle": "模板与计划",
+  "planningTemplatesTab": "记账模板",
+  "planningRulesTab": "现金流计划",
+  "templateExplanation": "模板只预填记账表单，使用后仍需检查并手动保存。",
+  "templateAddButton": "新增模板",
+  "templateEmptyMessage": "还没有记账模板",
+  "templateUseButton": "使用模板",
+  "templateAddDialogTitle": "新增记账模板",
+  "templateEditDialogTitle": "编辑记账模板",
+  "cashFlowRuleExplanation": "计划只参与预测，默认不会自动生成正式交易。单次计划可用于保险、旅行等不规则支出。",
+  "cashFlowRuleAddButton": "新增计划",
+  "cashFlowRuleEmptyMessage": "还没有现金流计划",
+  "cashFlowRuleAddDialogTitle": "新增现金流计划",
+  "cashFlowRuleEditDialogTitle": "编辑现金流计划",
+  "planningNameFieldLabel": "名称",
+  "planningTypeFieldLabel": "收支类型",
+  "planningAmountFieldLabel": "金额",
+  "planningAccountFieldLabel": "账户",
+  "planningFromAccountFieldLabel": "转出账户",
+  "planningToAccountFieldLabel": "转入账户",
+  "planningCategoryFieldLabel": "分类",
+  "planningFrequencyFieldLabel": "频率",
+  "planningStartDateFieldLabel": "首次或单次发生日期",
+  "planningMerchantFieldLabel": "商家（可选）",
+  "planningNoteFieldLabel": "备注（可选）",
+  "planningRequiredFieldsError": "请填写名称、有效金额、账户和分类",
+  "planningTransferCurrencyMismatchError": "转出和转入账户的币种必须一致",
+  "planningOperationFailed": "操作失败：{error}",
+  "@planningOperationFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "planningEditTooltip": "编辑",
+  "templateDetailLine": "{type} · {account} · {amount}",
+  "@templateDetailLine": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashFlowRuleDetailLine": "{type} · {frequency} · {date} · {amount}",
+  "@cashFlowRuleDetailLine": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "frequency": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashFlowFrequencyOnce": "单次",
+  "cashFlowFrequencyWeekly": "每周",
+  "cashFlowFrequencyMonthly": "每月",
+  "cashFlowFrequencyYearly": "每年",
+  "budgetMonthlySectionTitle": "本月预算",
+  "cashFlowForecastSectionTitle": "未来 30 天现金流",
+  "cashFlowManageRulesButton": "管理计划",
+  "cashFlowNoUpcomingRulesMessage": "未来 30 天没有启用的计划，暂不生成预测数字。",
+  "cashFlowCurrencyForecastTitle": "{currency} 预测",
+  "@cashFlowCurrencyForecastTitle": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "cashFlowForecastSummary": "当前余额 {current}；计划收入 {income}；计划支出 {expense}；30 天后预计 {projected}",
+  "@cashFlowForecastSummary": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "income": {
+        "type": "String"
+      },
+      "expense": {
+        "type": "String"
+      },
+      "projected": {
+        "type": "String"
+      }
+    }
+  },
+  "navigationHome": "首页",
+  "navigationReports": "报表",
+  "navigationBudget": "预算",
+  "navigationShared": "共享",
+  "navigationSettings": "设置",
+  "loginFailedMessage": "登录失败：{error}",
+  "@loginFailedMessage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "loginWelcomeTitle": "欢迎回来",
+  "loginWelcomeSubtitle": "记录自己的生活，也可以和家人、朋友一起记。",
+  "loginEmailFieldLabel": "邮箱",
+  "loginEmailFieldHint": "you@example.com",
+  "loginPasswordFieldLabel": "密码",
+  "loginPasswordFieldHint": "至少 8 位",
+  "loginPrivacyNotice": "登录即表示同意隐私政策",
+  "loginButton": "登录",
+  "loginDebugAccountHint": "已预填测试账号，直接点「登录」即可（仅 debug 构建可用）",
+  "loginOtherMethodsLabel": "其他方式",
+  "loginProviderApple": "Apple",
+  "loginProviderGoogle": "Google",
+  "loginProviderFacebook": "Facebook",
+  "loginProviderX": "X",
+  "loginProviderWeChat": "微信",
+  "loginOfflineButton": "先离线使用",
+  "loginSyncHint": "配置 Firebase 并登录后，可跨设备同步个人与共同账本",
+  "periodWeekLabel": "周",
+  "periodMonthLabel": "月",
+  "periodQuarterLabel": "季度",
+  "periodYearLabel": "年",
+  "reportsDateRange": "{start} - {end}",
+  "@reportsDateRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsYearPeriod": "{year} 年",
+  "@reportsYearPeriod": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsQuarterPeriod": "{year} 年第 {quarter} 季度",
+  "@reportsQuarterPeriod": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "quarter": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsMonthPeriod": "{year} 年 {month} 月",
+  "@reportsMonthPeriod": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsTotalExpenseLabel": "支出总额",
+  "reportsBudgetRemainingLabel": "预算剩余（本月）",
+  "reportsCategoryAmountShare": "{amount} · {share}%",
+  "@reportsCategoryAmountShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsBalanceChangeTitle": "余额变化",
+  "reportsViewBalanceHistoryButton": "查看修改记录",
+  "reportsBalanceChangeSummary": "本月交易变化 {transactions} · 手动调整 {adjustments}",
+  "@reportsBalanceChangeSummary": {
+    "placeholders": {
+      "transactions": {
+        "type": "String"
+      },
+      "adjustments": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSignedOutLabel": "未登录",
+  "settingsDemoSessionLabel": "{label} · 演示账号（本地模拟）",
+  "@settingsDemoSessionLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOfflineSessionLabel": "离线模式，未跨设备同步",
+  "settingsSignedInSessionLabel": "{label} · 已登录",
+  "@settingsSignedInSessionLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLedgerTitle": "我的记账本",
+  "settingsAppearanceSection": "外观",
+  "settingsThemeSystem": "跟随系统",
+  "settingsThemeLight": "浅色",
+  "settingsThemeDark": "深色",
+  "settingsAccountingSection": "记账与分类",
+  "settingsCategoryManagementTitle": "分类管理",
+  "settingsCategoryCount": "一级 {categories} 个 · 二级 {subcategories} 个",
+  "@settingsCategoryCount": {
+    "placeholders": {
+      "categories": {
+        "type": "int"
+      },
+      "subcategories": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAccountManagementTitle": "账户管理",
+  "settingsAccountManagementSubtitle": "余额、类型与个人/共同归属",
+  "settingsDataPrivacySection": "数据与隐私",
+  "settingsUsageSection": "使用方式",
+  "settingsOfflineAccountingTitle": "手动离线记账",
+  "settingsOfflineAccountingSubtitle": "无网络也可以继续记录",
+  "settingsEnabledLabel": "已启用",
+  "settingsOcrTitle": "图片/PDF 结构化预填",
+  "settingsOcrUnavailableSubtitle": "Firebase AI 尚未配置，不会自动写入交易",
+  "settingsRequiresFirebaseLabel": "需配置",
+  "settingsOcrConfigurationMessage": "Firebase 项目尚未配置。OCR 启用后也只会预填表单，必须由您检查并手动保存。",
+  "settingsBankSyncTitle": "银行账户同步",
+  "settingsBankSyncSubtitle": "本产品不提供此功能",
+  "settingsNotProvidedLabel": "不提供",
+  "settingsAboutSection": "关于",
+  "settingsDataAutonomyTitle": "隐私与数据自主权",
+  "settingsDataAutonomySubtitle": "导入、导出和回滚自己的账本数据",
+  "settingsSignOutTitle": "退出当前账号",
+  "settingsSignOutSubtitle": "本地数据不会被自动删除",
+  "categoryManagementPageTitle": "分类管理",
+  "categoryLoadErrorMessage": "分类加载失败：{error}",
+  "@categoryLoadErrorMessage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryManagementDescription": "设置和记账使用同一套一级/二级分类。",
+  "categoryMyCategoriesTitle": "我的分类",
+  "categoryAddLevel1Button": "+ 一级分类",
+  "categoryAddLevel2Button": "+ 二级分类",
+  "categorySharingDescription": "个人账户与共同账户的交易使用同一套分类规则。",
+  "categoryPickerTitle": "选择分类",
+  "categoryUnknownLabel": "未知分类",
+  "entryInvalidExpressionError": "请输入正确的金额表达式",
+  "entrySavedSnackbar": "已保存这笔记账",
+  "entryAccountCurrencyMismatchError": "所选账户币种必须一致，且要与交易币种相同",
+  "entrySheetTitle": "记一笔",
+  "entryCategoryFieldLabel": "分类",
+  "entryCategoryPlaceholder": "请选择分类",
+  "entryAccountFieldLabel": "账户",
+  "entryAccountPlaceholder": "请选择账户",
+  "entryMerchantFieldLabel": "商家",
+  "entryNoMerchantPlaceholder": "无商家",
+  "entryDateFieldLabel": "日期",
+  "entryNoteFieldLabel": "备注",
+  "entryOptionalHint": "可选",
+  "entryDialogConfirm": "确定",
+  "homeSelectDateRange": "选择日期范围",
+  "homeTodayLabel": "今天",
+  "homeYesterdayLabel": "昨天",
+  "homeTransactionsTitle": "交易流水",
+  "homeTransactionMeta": "{date} · {category}",
+  "@homeTransactionMeta": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAccountBalancesTitle": "账户余额（按币种）",
+  "homeNoAccountsBalanceMessage": "还没有账户余额",
+  "seedAccountCash": "现金钱包",
+  "seedAccountCreditCard": "信用卡",
+  "seedAccountChecking": "银行卡账本",
+  "seedCategoryFood": "食品酒水",
+  "seedCategoryTransport": "行车交通",
+  "seedCategoryHousing": "居家物业",
+  "seedCategoryCommunication": "交流通讯",
+  "seedCategoryClothing": "衣服饰品",
+  "seedCategoryEntertainment": "休闲娱乐",
+  "seedCategoryHealth": "医疗保健",
+  "seedCategoryEducation": "学习进修",
+  "seedSubcategoryFoodMeal": "早餐晚餐",
+  "seedSubcategoryFoodDrink": "烟酒茶",
+  "seedSubcategoryFoodSnack": "水果零食",
+  "seedSubcategoryFoodOther": "其他支出",
+  "seedSubcategoryTransportBus": "公交地铁",
+  "seedSubcategoryTransportTaxi": "打车租车",
+  "seedSubcategoryTransportFuel": "加油",
+  "seedSubcategoryTransportParking": "停车",
+  "seedSubcategoryHousingRent": "房租",
+  "seedSubcategoryHousingUtility": "水电煤",
+  "seedSubcategoryHousingDaily": "日常用品",
+  "seedSubcategoryHousingRepair": "维修保养",
+  "seedSubcategoryCommunicationPhone": "手机话费",
+  "seedSubcategoryCommunicationInternet": "上网费",
+  "seedSubcategoryCommunicationSocial": "社交聚会",
+  "seedSubcategoryCommunicationGift": "礼物请客",
+  "seedSubcategoryClothingWear": "衣服鞋帽",
+  "seedSubcategoryClothingBeauty": "美容美发",
+  "seedSubcategoryClothingAccessory": "饰品",
+  "seedSubcategoryClothingCare": "洗护",
+  "seedSubcategoryEntertainmentMovie": "电影演出",
+  "seedSubcategoryEntertainmentGame": "游戏",
+  "seedSubcategoryEntertainmentTravel": "旅行",
+  "seedSubcategoryEntertainmentSport": "运动",
+  "seedSubcategoryHealthMedicine": "买药",
+  "seedSubcategoryHealthClinic": "看病",
+  "seedSubcategoryHealthInsurance": "保险",
+  "seedSubcategoryHealthCare": "保健",
+  "seedSubcategoryEducationBook": "书籍",
+  "seedSubcategoryEducationCourse": "课程",
+  "seedSubcategoryEducationTraining": "培训",
+  "seedSubcategoryEducationExam": "考试",
+  "loginFailedGeneric": "登录未完成，请检查网络或 Firebase 配置后重试",
+  "accountLocalOperatorLabel": "本地用户",
+  "authAnonymousUserLabel": "匿名用户",
+  "authUnknownUserLabel": "未知用户",
+  "fileTypeCsvLabel": "CSV 文件",
+  "fileTypeExcelLabel": "Excel 文件",
+  "structuredBackupDescription": "完整备份包含账户、分类、流水、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移。",
+  "structuredBackupButton": "导出完整结构化备份"
 }

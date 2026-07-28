@@ -15,7 +15,11 @@ abstract interface class AccountRepository {
     required AccountKind kind,
     required String currencyCode,
     required double initialBalance,
+    required AccountOwnerType ownerType,
   });
+
+  /// 修改账户归属；交易可见性始终继承账户归属，不在交易上重复保存标记。
+  Future<void> setOwnerType(String accountId, AccountOwnerType ownerType);
 
   /// 按 `delta`(可正可负)调整账户余额，记账/转账联动余额变化时调用。
   /// 不生成 `BalanceAdjustment` 审计记录，审计记录只在用户手动编辑余额

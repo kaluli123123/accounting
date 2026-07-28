@@ -2,6 +2,7 @@
     <!-- 只读访问相册（回到 App 自动检测最新截图），只需要图片读权限 -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
         android:label="accounting"
         android:name="${applicationName}"

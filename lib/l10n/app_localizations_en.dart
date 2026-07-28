@@ -324,4 +324,1001 @@ class AppLocalizationsEn extends AppLocalizations {
   String excelExportFailedMessage(String error) {
     return 'Export failed: $error';
   }
+
+  @override
+  String get settingsDataTransferTitle => 'Import / export data';
+
+  @override
+  String get settingsDataTransferSubtitle =>
+      'CSV / Excel import and export with batch rollback';
+
+  @override
+  String get csvTransferPageTitle => 'Import / export data';
+
+  @override
+  String get csvImportSectionTitle => 'Import CSV / Excel';
+
+  @override
+  String get csvSelectFileButton => 'Select CSV file';
+
+  @override
+  String get excelSelectFileButton => 'Select Excel file';
+
+  @override
+  String csvPreviewSummary(
+    int total,
+    int importable,
+    int duplicates,
+    int failed,
+  ) {
+    return '$total rows · $importable importable · $duplicates duplicates · $failed failed';
+  }
+
+  @override
+  String csvConfirmImportButton(int count) {
+    return 'Import $count transactions';
+  }
+
+  @override
+  String csvImportSuccess(int count) {
+    return 'Imported $count transactions';
+  }
+
+  @override
+  String csvOperationFailed(String error) {
+    return 'Operation failed: $error';
+  }
+
+  @override
+  String get csvRecentBatchesTitle => 'Recent imports';
+
+  @override
+  String get csvNoBatchesMessage => 'No import batches can be rolled back';
+
+  @override
+  String csvBatchSummary(String date, int count) {
+    return '$date · $count transactions';
+  }
+
+  @override
+  String get csvRollbackTooltip => 'Undo this import';
+
+  @override
+  String get csvRollbackDialogTitle => 'Undo import';
+
+  @override
+  String csvRollbackDialogMessage(int count) {
+    return 'This will delete $count imported transactions and restore the affected account balances.';
+  }
+
+  @override
+  String get csvRollbackConfirmButton => 'Undo import';
+
+  @override
+  String get csvRollbackSuccess => 'Import undone';
+
+  @override
+  String get csvExportSectionTitle => 'Export CSV';
+
+  @override
+  String get csvExportButton => 'Export and share CSV';
+
+  @override
+  String get csvOpenExcelExport =>
+      'Need budgets and balance history? Export Excel';
+
+  @override
+  String csvIssueLine(int row, String message) {
+    return 'Row $row: $message';
+  }
+
+  @override
+  String csvIssueMissingHeaders(String value) {
+    return 'Missing required columns: $value';
+  }
+
+  @override
+  String get csvIssueInvalidColumnCount =>
+      'Column count does not match the header';
+
+  @override
+  String csvIssueInvalidDate(String value) {
+    return 'Invalid date: $value';
+  }
+
+  @override
+  String csvIssueInvalidType(String value) {
+    return 'Invalid transaction type: $value';
+  }
+
+  @override
+  String csvIssueInvalidAmount(String value) {
+    return 'Amount must be a number greater than 0: $value';
+  }
+
+  @override
+  String get csvIssueInvalidCurrency => 'Currency code is required';
+
+  @override
+  String csvIssueCurrencyMismatch(String value) {
+    return 'Transaction currency $value does not match the selected account';
+  }
+
+  @override
+  String get csvIssueMissingCategory =>
+      'Expense or income is missing a category';
+
+  @override
+  String csvIssueUnknownCategory(String value) {
+    return 'Category not found: $value';
+  }
+
+  @override
+  String csvIssueAmbiguousCategory(String value) {
+    return 'Category name is not unique: $value';
+  }
+
+  @override
+  String get csvIssueMissingAccount => 'Account is required';
+
+  @override
+  String csvIssueUnknownAccount(String value) {
+    return 'Account not found: $value';
+  }
+
+  @override
+  String csvIssueAmbiguousAccount(String value) {
+    return 'Account name is not unique: $value';
+  }
+
+  @override
+  String get csvIssueSameTransferAccount =>
+      'Source and destination accounts must be different';
+
+  @override
+  String get settingsSecuritySectionTitle => 'Local security';
+
+  @override
+  String get appLockSettingTitle => 'App lock';
+
+  @override
+  String get appLockSettingSubtitle =>
+      'Lock after leaving the app and unlock with biometrics or the device passcode';
+
+  @override
+  String get appLockUnsupportedMessage =>
+      'No supported biometrics or device passcode is configured';
+
+  @override
+  String get appLockReason => 'Authenticate to access your accounting data';
+
+  @override
+  String get appLockScreenTitle => 'Accounting data is locked';
+
+  @override
+  String get appLockScreenMessage => 'Authenticate to continue';
+
+  @override
+  String get appLockUnlockButton => 'Unlock';
+
+  @override
+  String get appLockAuthenticationFailed => 'Authentication failed. Try again.';
+
+  @override
+  String get appLockLoadFailed =>
+      'Local security settings could not be loaded, so accounting data is temporarily hidden';
+
+  @override
+  String get appLockRetryButton => 'Retry';
+
+  @override
+  String get raspSettingTitle => 'Runtime protection';
+
+  @override
+  String get raspStatusStarting => 'Starting security checks';
+
+  @override
+  String get raspStatusUnsupported =>
+      'Runtime mobile protection is unavailable on this platform';
+
+  @override
+  String get raspStatusFailed => 'Security checks could not start';
+
+  @override
+  String get raspStatusNormal => 'No risks detected';
+
+  @override
+  String raspStatusIssues(int count) {
+    return '$count environment risks detected';
+  }
+
+  @override
+  String raspWarningMessage(int count) {
+    return '$count high-risk environment signals detected. Open Settings for details.';
+  }
+
+  @override
+  String get raspWarningDismiss => 'Dismiss security warning';
+
+  @override
+  String get raspDetailsTitle => 'Runtime environment details';
+
+  @override
+  String get raspDetailsMessage =>
+      'These signals never delete data or force the app to exit. Confirm that the device environment is trusted before handling sensitive financial information.';
+
+  @override
+  String get raspThreatHooks => 'Dynamic injection or hooking tools detected';
+
+  @override
+  String get raspThreatDebugger => 'Debugger detected';
+
+  @override
+  String get raspThreatNoPasscode => 'No device passcode is configured';
+
+  @override
+  String get raspThreatSimulator => 'The app is running in a simulator';
+
+  @override
+  String get raspThreatAppIntegrity => 'App integrity verification failed';
+
+  @override
+  String get raspThreatObfuscation => 'Code obfuscation is not enabled';
+
+  @override
+  String get raspThreatDeviceBinding => 'Device binding is compromised';
+
+  @override
+  String get raspThreatUnofficialStore =>
+      'The app came from an unrecognized source';
+
+  @override
+  String get raspThreatPrivilegedAccess => 'Root or jailbreak risk detected';
+
+  @override
+  String get raspThreatSecureHardware => 'Secure hardware is unavailable';
+
+  @override
+  String get raspThreatSystemVpn => 'A system VPN is active';
+
+  @override
+  String get raspThreatDeveloperMode => 'Developer mode is enabled';
+
+  @override
+  String get raspThreatAdb => 'ADB is enabled';
+
+  @override
+  String get raspThreatMalware => 'A suspicious or malicious app was detected';
+
+  @override
+  String get raspThreatScreenRecording => 'Screen recording detected';
+
+  @override
+  String get raspThreatMultipleInstances => 'Multiple app instances detected';
+
+  @override
+  String get raspThreatInsecureWifi => 'The current Wi-Fi network is insecure';
+
+  @override
+  String get raspThreatTimeSpoofing => 'Device time may be spoofed';
+
+  @override
+  String get raspThreatLocationSpoofing => 'Device location may be spoofed';
+
+  @override
+  String get raspThreatAutomation => 'Automation control detected';
+
+  @override
+  String get accountOwnershipFieldLabel => 'Account ownership';
+
+  @override
+  String get accountOwnerIndividualLabel => 'Personal';
+
+  @override
+  String get accountOwnerSharedLabel => 'Shared';
+
+  @override
+  String get accountOwnershipDialogTitle => 'Change account ownership';
+
+  @override
+  String accountKindAndOwner(String kind, String owner) {
+    return '$kind · $owner';
+  }
+
+  @override
+  String accountOwnershipUpdatedSnackbar(String name, String owner) {
+    return '\"$name\" is now $owner';
+  }
+
+  @override
+  String get familySharedLedgerTitle => 'Shared ledger';
+
+  @override
+  String get familySharedLedgerDescription =>
+      'The shared ledger is isolated by account ownership. Transactions from shared accounts appear here. Member invitations and cross-device sync will be enabled after Firebase is configured.';
+
+  @override
+  String get familyManageAccountsButton => 'Manage account ownership';
+
+  @override
+  String familySharedAccountsTitle(int count) {
+    return 'Shared accounts ($count)';
+  }
+
+  @override
+  String get familyNoSharedAccountsMessage =>
+      'No shared accounts yet. Open Accounts and change the accounts you want to share to \"Shared\".';
+
+  @override
+  String get familyRecentTransactionsTitle =>
+      'Shared activity from the last 90 days';
+
+  @override
+  String get familyNoSharedTransactionsMessage =>
+      'No shared transactions in the last 90 days';
+
+  @override
+  String get familyUnknownAccountLabel => 'Unknown account';
+
+  @override
+  String familyTransferAccountLine(String from, String to) {
+    return '$from -> $to';
+  }
+
+  @override
+  String familyTransactionDetailLine(String account, String date) {
+    return '$account · $date';
+  }
+
+  @override
+  String get transactionTypeExpenseLabel => 'Expense';
+
+  @override
+  String get transactionTypeIncomeLabel => 'Income';
+
+  @override
+  String get transactionTypeBalanceAdjustmentLabel => 'Balance adjustment';
+
+  @override
+  String get settingsPlanningTitle => 'Templates and cash flow plans';
+
+  @override
+  String get settingsPlanningSubtitle =>
+      'Reusable entry details, recurring items, and one-time plans';
+
+  @override
+  String get planningPageTitle => 'Templates and plans';
+
+  @override
+  String get planningTemplatesTab => 'Entry templates';
+
+  @override
+  String get planningRulesTab => 'Cash flow plans';
+
+  @override
+  String get templateExplanation =>
+      'Templates only prefill the entry form. Review the details and save manually.';
+
+  @override
+  String get templateAddButton => 'Add template';
+
+  @override
+  String get templateEmptyMessage => 'No entry templates yet';
+
+  @override
+  String get templateUseButton => 'Use template';
+
+  @override
+  String get templateAddDialogTitle => 'Add entry template';
+
+  @override
+  String get templateEditDialogTitle => 'Edit entry template';
+
+  @override
+  String get cashFlowRuleExplanation =>
+      'Plans are used for forecasts only and never create transactions automatically. Use one-time plans for irregular expenses such as insurance or travel.';
+
+  @override
+  String get cashFlowRuleAddButton => 'Add plan';
+
+  @override
+  String get cashFlowRuleEmptyMessage => 'No cash flow plans yet';
+
+  @override
+  String get cashFlowRuleAddDialogTitle => 'Add cash flow plan';
+
+  @override
+  String get cashFlowRuleEditDialogTitle => 'Edit cash flow plan';
+
+  @override
+  String get planningNameFieldLabel => 'Name';
+
+  @override
+  String get planningTypeFieldLabel => 'Type';
+
+  @override
+  String get planningAmountFieldLabel => 'Amount';
+
+  @override
+  String get planningAccountFieldLabel => 'Account';
+
+  @override
+  String get planningFromAccountFieldLabel => 'From account';
+
+  @override
+  String get planningToAccountFieldLabel => 'To account';
+
+  @override
+  String get planningCategoryFieldLabel => 'Category';
+
+  @override
+  String get planningFrequencyFieldLabel => 'Frequency';
+
+  @override
+  String get planningStartDateFieldLabel => 'First or one-time date';
+
+  @override
+  String get planningMerchantFieldLabel => 'Merchant (optional)';
+
+  @override
+  String get planningNoteFieldLabel => 'Note (optional)';
+
+  @override
+  String get planningRequiredFieldsError =>
+      'Enter a name, valid amount, account, and category';
+
+  @override
+  String get planningTransferCurrencyMismatchError =>
+      'Source and destination accounts must use the same currency';
+
+  @override
+  String planningOperationFailed(String error) {
+    return 'Operation failed: $error';
+  }
+
+  @override
+  String get planningEditTooltip => 'Edit';
+
+  @override
+  String templateDetailLine(String type, String account, String amount) {
+    return '$type · $account · $amount';
+  }
+
+  @override
+  String cashFlowRuleDetailLine(
+    String type,
+    String frequency,
+    String date,
+    String amount,
+  ) {
+    return '$type · $frequency · $date · $amount';
+  }
+
+  @override
+  String get cashFlowFrequencyOnce => 'Once';
+
+  @override
+  String get cashFlowFrequencyWeekly => 'Weekly';
+
+  @override
+  String get cashFlowFrequencyMonthly => 'Monthly';
+
+  @override
+  String get cashFlowFrequencyYearly => 'Yearly';
+
+  @override
+  String get budgetMonthlySectionTitle => 'This month\'s budgets';
+
+  @override
+  String get cashFlowForecastSectionTitle => 'Next 30 days cash flow';
+
+  @override
+  String get cashFlowManageRulesButton => 'Manage plans';
+
+  @override
+  String get cashFlowNoUpcomingRulesMessage =>
+      'No active plans occur in the next 30 days, so no forecast is shown.';
+
+  @override
+  String cashFlowCurrencyForecastTitle(String currency) {
+    return '$currency forecast';
+  }
+
+  @override
+  String cashFlowForecastSummary(
+    String current,
+    String income,
+    String expense,
+    String projected,
+  ) {
+    return 'Current balance $current; planned income $income; planned expense $expense; projected in 30 days $projected';
+  }
+
+  @override
+  String get navigationHome => 'Home';
+
+  @override
+  String get navigationReports => 'Reports';
+
+  @override
+  String get navigationBudget => 'Budget';
+
+  @override
+  String get navigationShared => 'Shared';
+
+  @override
+  String get navigationSettings => 'Settings';
+
+  @override
+  String loginFailedMessage(String error) {
+    return 'Sign-in failed: $error';
+  }
+
+  @override
+  String get loginWelcomeTitle => 'Welcome back';
+
+  @override
+  String get loginWelcomeSubtitle =>
+      'Track your own life and share selected accounts with people you trust.';
+
+  @override
+  String get loginEmailFieldLabel => 'Email';
+
+  @override
+  String get loginEmailFieldHint => 'you@example.com';
+
+  @override
+  String get loginPasswordFieldLabel => 'Password';
+
+  @override
+  String get loginPasswordFieldHint => 'At least 8 characters';
+
+  @override
+  String get loginPrivacyNotice =>
+      'Signing in means you agree to the privacy policy';
+
+  @override
+  String get loginButton => 'Sign in';
+
+  @override
+  String get loginDebugAccountHint =>
+      'A test account is prefilled. Tap Sign in to continue (debug builds only).';
+
+  @override
+  String get loginOtherMethodsLabel => 'Other methods';
+
+  @override
+  String get loginProviderApple => 'Apple';
+
+  @override
+  String get loginProviderGoogle => 'Google';
+
+  @override
+  String get loginProviderFacebook => 'Facebook';
+
+  @override
+  String get loginProviderX => 'X';
+
+  @override
+  String get loginProviderWeChat => 'WeChat';
+
+  @override
+  String get loginOfflineButton => 'Use offline';
+
+  @override
+  String get loginSyncHint =>
+      'After Firebase is configured, sign in to sync personal and shared ledgers across devices';
+
+  @override
+  String get periodWeekLabel => 'Week';
+
+  @override
+  String get periodMonthLabel => 'Month';
+
+  @override
+  String get periodQuarterLabel => 'Quarter';
+
+  @override
+  String get periodYearLabel => 'Year';
+
+  @override
+  String reportsDateRange(String start, String end) {
+    return '$start - $end';
+  }
+
+  @override
+  String reportsYearPeriod(int year) {
+    return '$year';
+  }
+
+  @override
+  String reportsQuarterPeriod(int year, int quarter) {
+    return 'Q$quarter $year';
+  }
+
+  @override
+  String reportsMonthPeriod(int year, int month) {
+    return '$month/$year';
+  }
+
+  @override
+  String get reportsTotalExpenseLabel => 'Total expenses';
+
+  @override
+  String get reportsBudgetRemainingLabel => 'Budget remaining (this month)';
+
+  @override
+  String reportsCategoryAmountShare(String amount, String share) {
+    return '$amount · $share%';
+  }
+
+  @override
+  String get reportsBalanceChangeTitle => 'Balance changes';
+
+  @override
+  String get reportsViewBalanceHistoryButton => 'View adjustment history';
+
+  @override
+  String reportsBalanceChangeSummary(String transactions, String adjustments) {
+    return 'Transactions this month $transactions · manual adjustments $adjustments';
+  }
+
+  @override
+  String get settingsSignedOutLabel => 'Signed out';
+
+  @override
+  String settingsDemoSessionLabel(String label) {
+    return '$label · demo account (local)';
+  }
+
+  @override
+  String get settingsOfflineSessionLabel =>
+      'Offline mode, not synced across devices';
+
+  @override
+  String settingsSignedInSessionLabel(String label) {
+    return '$label · signed in';
+  }
+
+  @override
+  String get settingsLedgerTitle => 'My ledger';
+
+  @override
+  String get settingsAppearanceSection => 'Appearance';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsAccountingSection => 'Accounting and categories';
+
+  @override
+  String get settingsCategoryManagementTitle => 'Manage categories';
+
+  @override
+  String settingsCategoryCount(int categories, int subcategories) {
+    return '$categories categories · $subcategories subcategories';
+  }
+
+  @override
+  String get settingsAccountManagementTitle => 'Manage accounts';
+
+  @override
+  String get settingsAccountManagementSubtitle =>
+      'Balances, types, and personal/shared ownership';
+
+  @override
+  String get settingsDataPrivacySection => 'Data and privacy';
+
+  @override
+  String get settingsUsageSection => 'Ways to use';
+
+  @override
+  String get settingsOfflineAccountingTitle => 'Manual offline accounting';
+
+  @override
+  String get settingsOfflineAccountingSubtitle =>
+      'Keep recording without a network connection';
+
+  @override
+  String get settingsEnabledLabel => 'Enabled';
+
+  @override
+  String get settingsOcrTitle => 'Image/PDF structured prefill';
+
+  @override
+  String get settingsOcrUnavailableSubtitle =>
+      'Firebase AI is not configured and will never auto-save a transaction';
+
+  @override
+  String get settingsRequiresFirebaseLabel => 'Setup required';
+
+  @override
+  String get settingsOcrConfigurationMessage =>
+      'The Firebase project is not configured. When OCR is enabled, it will only prefill the form; you must review and save it manually.';
+
+  @override
+  String get settingsBankSyncTitle => 'Bank account sync';
+
+  @override
+  String get settingsBankSyncSubtitle =>
+      'This product does not provide this feature';
+
+  @override
+  String get settingsNotProvidedLabel => 'Not provided';
+
+  @override
+  String get settingsAboutSection => 'About';
+
+  @override
+  String get settingsDataAutonomyTitle => 'Privacy and data autonomy';
+
+  @override
+  String get settingsDataAutonomySubtitle =>
+      'Import, export, and roll back your own ledger data';
+
+  @override
+  String get settingsSignOutTitle => 'Sign out';
+
+  @override
+  String get settingsSignOutSubtitle =>
+      'Local data will not be deleted automatically';
+
+  @override
+  String get categoryManagementPageTitle => 'Manage categories';
+
+  @override
+  String categoryLoadErrorMessage(String error) {
+    return 'Failed to load categories: $error';
+  }
+
+  @override
+  String get categoryManagementDescription =>
+      'Settings and entries use the same category hierarchy.';
+
+  @override
+  String get categoryMyCategoriesTitle => 'My categories';
+
+  @override
+  String get categoryAddLevel1Button => '+ Category';
+
+  @override
+  String get categoryAddLevel2Button => '+ Subcategory';
+
+  @override
+  String get categorySharingDescription =>
+      'Transactions in personal and shared accounts use the same category rules.';
+
+  @override
+  String get categoryPickerTitle => 'Select category';
+
+  @override
+  String get categoryUnknownLabel => 'Unknown category';
+
+  @override
+  String get entryInvalidExpressionError => 'Enter a valid amount expression';
+
+  @override
+  String get entrySavedSnackbar => 'Entry saved';
+
+  @override
+  String get entryAccountCurrencyMismatchError =>
+      'Selected accounts must use the same currency and match the transaction';
+
+  @override
+  String get entrySheetTitle => 'Add entry';
+
+  @override
+  String get entryCategoryFieldLabel => 'Category';
+
+  @override
+  String get entryCategoryPlaceholder => 'Select category';
+
+  @override
+  String get entryAccountFieldLabel => 'Account';
+
+  @override
+  String get entryAccountPlaceholder => 'Select account';
+
+  @override
+  String get entryMerchantFieldLabel => 'Merchant';
+
+  @override
+  String get entryNoMerchantPlaceholder => 'No merchant';
+
+  @override
+  String get entryDateFieldLabel => 'Date';
+
+  @override
+  String get entryNoteFieldLabel => 'Note';
+
+  @override
+  String get entryOptionalHint => 'Optional';
+
+  @override
+  String get entryDialogConfirm => 'Confirm';
+
+  @override
+  String get homeSelectDateRange => 'Select a date range';
+
+  @override
+  String get homeTodayLabel => 'Today';
+
+  @override
+  String get homeYesterdayLabel => 'Yesterday';
+
+  @override
+  String get homeTransactionsTitle => 'Transactions';
+
+  @override
+  String homeTransactionMeta(String date, String category) {
+    return '$date · $category';
+  }
+
+  @override
+  String get homeAccountBalancesTitle => 'Account balances by currency';
+
+  @override
+  String get homeNoAccountsBalanceMessage => 'No account balances yet';
+
+  @override
+  String get seedAccountCash => 'Cash wallet';
+
+  @override
+  String get seedAccountCreditCard => 'Credit card';
+
+  @override
+  String get seedAccountChecking => 'Checking account';
+
+  @override
+  String get seedCategoryFood => 'Food and drink';
+
+  @override
+  String get seedCategoryTransport => 'Transportation';
+
+  @override
+  String get seedCategoryHousing => 'Housing';
+
+  @override
+  String get seedCategoryCommunication => 'Communication';
+
+  @override
+  String get seedCategoryClothing => 'Clothing and personal care';
+
+  @override
+  String get seedCategoryEntertainment => 'Leisure and entertainment';
+
+  @override
+  String get seedCategoryHealth => 'Healthcare';
+
+  @override
+  String get seedCategoryEducation => 'Education';
+
+  @override
+  String get seedSubcategoryFoodMeal => 'Meals';
+
+  @override
+  String get seedSubcategoryFoodDrink => 'Drinks';
+
+  @override
+  String get seedSubcategoryFoodSnack => 'Fruit and snacks';
+
+  @override
+  String get seedSubcategoryFoodOther => 'Other food';
+
+  @override
+  String get seedSubcategoryTransportBus => 'Public transit';
+
+  @override
+  String get seedSubcategoryTransportTaxi => 'Taxi and car rental';
+
+  @override
+  String get seedSubcategoryTransportFuel => 'Fuel';
+
+  @override
+  String get seedSubcategoryTransportParking => 'Parking';
+
+  @override
+  String get seedSubcategoryHousingRent => 'Rent';
+
+  @override
+  String get seedSubcategoryHousingUtility => 'Utilities';
+
+  @override
+  String get seedSubcategoryHousingDaily => 'Household supplies';
+
+  @override
+  String get seedSubcategoryHousingRepair => 'Repairs and maintenance';
+
+  @override
+  String get seedSubcategoryCommunicationPhone => 'Mobile phone';
+
+  @override
+  String get seedSubcategoryCommunicationInternet => 'Internet';
+
+  @override
+  String get seedSubcategoryCommunicationSocial => 'Social events';
+
+  @override
+  String get seedSubcategoryCommunicationGift => 'Gifts and hosting';
+
+  @override
+  String get seedSubcategoryClothingWear => 'Clothing and shoes';
+
+  @override
+  String get seedSubcategoryClothingBeauty => 'Beauty and hair';
+
+  @override
+  String get seedSubcategoryClothingAccessory => 'Accessories';
+
+  @override
+  String get seedSubcategoryClothingCare => 'Personal care';
+
+  @override
+  String get seedSubcategoryEntertainmentMovie => 'Movies and shows';
+
+  @override
+  String get seedSubcategoryEntertainmentGame => 'Games';
+
+  @override
+  String get seedSubcategoryEntertainmentTravel => 'Travel';
+
+  @override
+  String get seedSubcategoryEntertainmentSport => 'Sports';
+
+  @override
+  String get seedSubcategoryHealthMedicine => 'Medicine';
+
+  @override
+  String get seedSubcategoryHealthClinic => 'Medical visits';
+
+  @override
+  String get seedSubcategoryHealthInsurance => 'Insurance';
+
+  @override
+  String get seedSubcategoryHealthCare => 'Wellness';
+
+  @override
+  String get seedSubcategoryEducationBook => 'Books';
+
+  @override
+  String get seedSubcategoryEducationCourse => 'Courses';
+
+  @override
+  String get seedSubcategoryEducationTraining => 'Training';
+
+  @override
+  String get seedSubcategoryEducationExam => 'Exams';
+
+  @override
+  String get loginFailedGeneric =>
+      'Sign-in did not complete. Check the network or Firebase configuration and try again.';
+
+  @override
+  String get accountLocalOperatorLabel => 'Local user';
+
+  @override
+  String get authAnonymousUserLabel => 'Anonymous user';
+
+  @override
+  String get authUnknownUserLabel => 'Unknown user';
+
+  @override
+  String get fileTypeCsvLabel => 'CSV file';
+
+  @override
+  String get fileTypeExcelLabel => 'Excel file';
+
+  @override
+  String get structuredBackupDescription =>
+      'The complete backup includes accounts, categories, transactions, budgets, balance audits, templates, and cash-flow plans in a stable JSON format for migration.';
+
+  @override
+  String get structuredBackupButton => 'Export complete structured backup';
 }

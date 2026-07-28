@@ -86,7 +86,7 @@ final class AccountListProvider
   AccountList create() => AccountList();
 }
 
-String _$accountListHash() => r'feaff41ea582c13c731792c0116e2f326647aef4';
+String _$accountListHash() => r'de1f6fb1185217cf35025c5456a8e73a9ef7dc94';
 
 /// 账户列表状态，`build()` 直接订阅仓库的响应式流，账户新增或余额变化
 /// (记账/转账/手动调整)都会自动推送新列表，不需要手动 `invalidateSelf`。

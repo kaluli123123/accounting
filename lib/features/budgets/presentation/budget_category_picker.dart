@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/categories/category_providers.dart';
+import '../../../core/categories/category_display_name.dart';
 import '../../../core/categories/domain/category.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// 预算的分类选择弹窗：只列一级分类(不下钻二级)，比
 /// `transactions/presentation/category_picker_sheet.dart` 简单。弹窗内容
@@ -25,6 +27,7 @@ class _BudgetCategoryPickerContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final categoriesAsync = ref.watch(categoryListProvider);
     return SafeArea(
       child: categoriesAsync.when(
@@ -34,18 +37,23 @@ class _BudgetCategoryPickerContent extends ConsumerWidget {
         ),
         error: (e, st) => Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('分类加载失败：$e'),
+          child: Text(l10n.categoryLoadErrorMessage(e.toString())),
         ),
-        data: (categories) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final category in categories)
-              ListTile(
-                title: Text(category.name),
-                onTap: () => Navigator.of(context).pop(category),
+        data: (categories) => categories.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(l10n.categoryEmptyStateMessage),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final category in categories)
+                    ListTile(
+                      title: Text(categoryDisplayName(l10n, category)),
+                      onTap: () => Navigator.of(context).pop(category),
+                    ),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }

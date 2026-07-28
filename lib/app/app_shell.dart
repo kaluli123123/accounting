@@ -9,6 +9,7 @@ import '../core/screenshots/screenshot_suggestion_banner.dart';
 import '../core/screenshots/screenshot_suggestion_controller.dart';
 import '../core/theme/app_theme.dart';
 import '../features/transactions/presentation/entry_sheet.dart';
+import '../l10n/app_localizations.dart';
 
 /// 底部导航 + 中间悬浮"记一笔"按钮的外壳，对应低保真原型的
 /// 首页 / 报表 / [FAB] / 预算 / 共享 五宫格布局。
@@ -23,22 +24,29 @@ class AppShell extends ConsumerWidget {
   final Widget child;
 
   static const _tabs = [
-    (AppRoutes.home, '首页', Icons.home_outlined, Icons.home),
-    (AppRoutes.reports, '报表', Icons.bar_chart_outlined, Icons.bar_chart),
-    (AppRoutes.budget, '预算', Icons.pie_chart_outline, Icons.pie_chart),
-    (AppRoutes.family, '共享', Icons.groups_outlined, Icons.groups),
+    (AppRoutes.home, Icons.home_outlined, Icons.home),
+    (AppRoutes.reports, Icons.bar_chart_outlined, Icons.bar_chart),
+    (AppRoutes.budget, Icons.pie_chart_outline, Icons.pie_chart),
+    (AppRoutes.family, Icons.groups_outlined, Icons.groups),
   ];
 
   int _currentIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
-    final index = _tabs.indexWhere((t) => t.$1 == location);
+    final index = _tabs.indexWhere((tab) => tab.$1 == location);
     return index < 0 ? 0 : index;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = _currentIndex(context);
-    final title = _tabs[currentIndex].$2;
+    final l10n = AppLocalizations.of(context)!;
+    final labels = [
+      l10n.navigationHome,
+      l10n.navigationReports,
+      l10n.navigationBudget,
+      l10n.navigationShared,
+    ];
+    final title = labels[currentIndex];
     final suggestion = ref.watch(screenshotSuggestionControllerProvider);
     final detectionEnabled =
         ref.watch(screenshotDetectionSettingControllerProvider).value ?? true;
@@ -50,7 +58,7 @@ class AppShell extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => context.push(AppRoutes.settings),
-            child: const Text('设置'),
+            child: Text(l10n.navigationSettings),
           ),
         ],
       ),
@@ -98,11 +106,11 @@ class AppShell extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _navItem(context, _tabs[0], currentIndex == 0),
-            _navItem(context, _tabs[1], currentIndex == 1),
+            _navItem(context, _tabs[0], labels[0], currentIndex == 0),
+            _navItem(context, _tabs[1], labels[1], currentIndex == 1),
             SizedBox(width: 48.w), // 让位给中间的 FAB
-            _navItem(context, _tabs[2], currentIndex == 2),
-            _navItem(context, _tabs[3], currentIndex == 3),
+            _navItem(context, _tabs[2], labels[2], currentIndex == 2),
+            _navItem(context, _tabs[3], labels[3], currentIndex == 3),
           ],
         ),
       ),
@@ -111,10 +119,11 @@ class AppShell extends ConsumerWidget {
 
   Widget _navItem(
     BuildContext context,
-    (String, String, IconData, IconData) tab,
+    (String, IconData, IconData) tab,
+    String label,
     bool selected,
   ) {
-    final (path, label, outlineIcon, filledIcon) = tab;
+    final (path, outlineIcon, filledIcon) = tab;
     final color = selected ? AppColors.accent : AppColors.muted;
     return InkWell(
       onTap: () => context.go(path),
@@ -125,7 +134,11 @@ class AppShell extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(selected ? filledIcon : outlineIcon, color: color, size: 22.sp),
+            Icon(
+              selected ? filledIcon : outlineIcon,
+              color: color,
+              size: 22.sp,
+            ),
             SizedBox(height: 2.h),
             Text(
               label,

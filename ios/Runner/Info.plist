@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>用于检测您截图的账单/收据图片，方便快速记账</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>用于解锁您的记账数据</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

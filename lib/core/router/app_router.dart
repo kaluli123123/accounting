@@ -8,8 +8,10 @@ import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/budgets/presentation/budget_page.dart';
 import '../../features/households/presentation/family_page.dart';
+import '../../features/planning/presentation/planning_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/settings/presentation/category_management_page.dart';
+import '../../features/settings/presentation/csv_transfer_page.dart';
 import '../../features/settings/presentation/excel_export_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/transactions/presentation/home_page.dart';
@@ -24,7 +26,9 @@ abstract final class AppRoutes {
   static const categoryManagement = '/settings/categories';
   static const accountManagement = '/settings/accounts';
   static const balanceAdjustmentHistory = '/settings/accounts/history';
+  static const csvTransfer = '/settings/csv-transfer';
   static const excelExport = '/settings/excel-export';
+  static const planning = '/settings/planning';
 }
 
 /// 登录态守卫：未登录访问非 /login 路由会被打回登录页，已登录访问 /login
@@ -84,8 +88,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BalanceAdjustmentHistoryPage(),
       ),
       GoRoute(
+        path: AppRoutes.csvTransfer,
+        builder: (context, state) => const CsvTransferPage(),
+      ),
+      GoRoute(
         path: AppRoutes.excelExport,
         builder: (context, state) => const ExcelExportPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.planning,
+        builder: (context, state) => PlanningPage(
+          initialTab: state.uri.queryParameters['tab'] == 'rules' ? 1 : 0,
+        ),
       ),
     ],
   );

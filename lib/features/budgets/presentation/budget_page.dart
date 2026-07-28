@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/categories/category_providers.dart';
+import '../../../core/categories/category_display_name.dart';
 import '../../../core/categories/domain/category.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../planning/application/planning_providers.dart';
+import '../../planning/domain/cash_flow_forecast.dart';
+import '../../transactions/domain/transaction.dart';
 import '../application/budget_providers.dart';
 import 'budget_category_picker.dart';
 
-/// 预算页：本月预算列表(支持新增/编辑/删除，一级分类选择) + 年度/不规则
-/// 支出、未来 30 天提醒(继续保持静态占位，不在本次数据接入范围)。
+/// 预算页：本月分类预算，以及由真实账户余额和计划规则生成的 30 天预测。
 class BudgetPage extends ConsumerWidget {
   const BudgetPage({super.key});
 
@@ -20,16 +26,22 @@ class BudgetPage extends ConsumerWidget {
     if (category == null) return;
     if (!context.mounted) return;
 
-    final amount = await _promptAmount(context, title: l10n.budgetAddDialogTitle);
+    final amount = await _promptAmount(
+      context,
+      title: l10n.budgetAddDialogTitle,
+    );
     if (amount == null) return;
 
-    await ref.read(budgetListProvider.notifier).createBudget(
-          categoryId: category.id,
-          amountLimit: amount,
-        );
+    await ref
+        .read(budgetListProvider.notifier)
+        .createBudget(categoryId: category.id, amountLimit: amount);
   }
 
-  Future<void> _handleEditBudget(BuildContext context, WidgetRef ref, BudgetWithSpent item) async {
+  Future<void> _handleEditBudget(
+    BuildContext context,
+    WidgetRef ref,
+    BudgetWithSpent item,
+  ) async {
     final l10n = AppLocalizations.of(context)!;
     final amount = await _promptAmount(
       context,
@@ -37,7 +49,9 @@ class BudgetPage extends ConsumerWidget {
       initialValue: item.budget.amountLimit,
     );
     if (amount == null) return;
-    await ref.read(budgetListProvider.notifier).updateBudget(item.budget.id, amount);
+    await ref
+        .read(budgetListProvider.notifier)
+        .updateBudget(item.budget.id, amount);
   }
 
   Future<void> _handleDeleteBudget(
@@ -76,7 +90,8 @@ class BudgetPage extends ConsumerWidget {
   }) {
     return showDialog<double>(
       context: context,
-      builder: (dialogContext) => _AmountInputDialog(title: title, initialValue: initialValue),
+      builder: (dialogContext) =>
+          _AmountInputDialog(title: title, initialValue: initialValue),
     );
   }
 
@@ -84,10 +99,11 @@ class BudgetPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final budgetsAsync = ref.watch(budgetListProvider);
+    final forecastAsync = ref.watch(cashFlowForecastProvider);
     final categoriesAsync = ref.watch(categoryListProvider);
     final categoryNames = <String, String>{
       for (final category in categoriesAsync.value ?? const <Category>[])
-        category.id: category.name,
+        category.id: categoryDisplayName(l10n, category),
     };
 
     return ListView(
@@ -96,10 +112,16 @@ class BudgetPage extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('本月预算', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+            Text(
+              l10n.budgetMonthlySectionTitle,
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+            ),
             TextButton(
               onPressed: () => _handleAddBudget(context, ref),
-              child: Text(l10n.budgetAddButtonLabel, style: TextStyle(fontSize: 13.sp)),
+              child: Text(
+                l10n.budgetAddButtonLabel,
+                style: TextStyle(fontSize: 13.sp),
+              ),
             ),
           ],
         ),
@@ -125,13 +147,16 @@ class BudgetPage extends ConsumerWidget {
                     padding: EdgeInsets.only(bottom: 10.h),
                     child: _BudgetCard(
                       item: item,
-                      categoryName: categoryNames[item.budget.categoryId] ?? item.budget.categoryId,
+                      categoryName:
+                          categoryNames[item.budget.categoryId] ??
+                          item.budget.categoryId,
                       onEdit: () => _handleEditBudget(context, ref, item),
                       onDelete: () => _handleDeleteBudget(
                         context,
                         ref,
                         item,
-                        categoryNames[item.budget.categoryId] ?? item.budget.categoryId,
+                        categoryNames[item.budget.categoryId] ??
+                            item.budget.categoryId,
                       ),
                     ),
                   ),
@@ -140,50 +165,129 @@ class BudgetPage extends ConsumerWidget {
           },
         ),
         SizedBox(height: 10.h),
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('年度/不规则支出', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft,
-                        borderRadius: BorderRadius.circular(999.r),
-                      ),
-                      child: Text('已识别 4 项',
-                          style: TextStyle(color: AppColors.accent, fontSize: 12.sp)),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8.h),
-                const _ReminderRow(label: '保险 · 7月15日', value: '¥ 1,200'),
-                const _ReminderRow(label: '旅行 · 8月', value: '¥ 3,000'),
-              ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              l10n.cashFlowForecastSectionTitle,
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
             ),
-          ),
-        ),
-        SizedBox(height: 10.h),
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('未来 30 天提醒', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                SizedBox(height: 6.h),
-                Text('如果保持当前支出，月底仍有 ¥2,140 可用。',
-                    style: TextStyle(color: AppColors.muted, fontSize: 14.sp)),
-              ],
+            TextButton(
+              onPressed: () => context.push('${AppRoutes.planning}?tab=rules'),
+              child: Text(l10n.cashFlowManageRulesButton),
             ),
-          ),
+          ],
         ),
+        _ForecastSection(forecastAsync: forecastAsync),
       ],
+    );
+  }
+}
+
+class _ForecastSection extends StatelessWidget {
+  const _ForecastSection({required this.forecastAsync});
+
+  final AsyncValue<List<CurrencyForecast>> forecastAsync;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return forecastAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, stackTrace) => Card(
+        child: Padding(
+          padding: EdgeInsets.all(16.w),
+          child: Text(l10n.planningOperationFailed(error.toString())),
+        ),
+      ),
+      data: (forecasts) {
+        if (forecasts.isEmpty ||
+            forecasts.every((forecast) => forecast.occurrences.isEmpty)) {
+          return Card(
+            child: Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Text(
+                l10n.cashFlowNoUpcomingRulesMessage,
+                style: TextStyle(color: AppColors.muted, fontSize: 13.sp),
+              ),
+            ),
+          );
+        }
+        return Column(
+          children: [
+            for (final forecast in forecasts)
+              if (forecast.occurrences.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _ForecastCard(forecast: forecast),
+                ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ForecastCard extends StatelessWidget {
+  const _ForecastCard({required this.forecast});
+
+  final CurrencyForecast forecast;
+
+  String _money(BuildContext context, double value) {
+    return NumberFormat.simpleCurrency(
+      name: forecast.currencyCode,
+      locale: Localizations.localeOf(context).toLanguageTag(),
+    ).format(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.cashFlowCurrencyForecastTitle(forecast.currencyCode),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              l10n.cashFlowForecastSummary(
+                _money(context, forecast.currentBalance),
+                _money(context, forecast.plannedIncome),
+                _money(context, forecast.plannedExpense),
+                _money(context, forecast.projectedBalance),
+              ),
+              style: TextStyle(color: AppColors.muted, height: 1.5),
+            ),
+            const Divider(height: 24),
+            for (final occurrence in forecast.occurrences)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(occurrence.ruleName),
+                subtitle: Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatShortDate(occurrence.occursOn),
+                ),
+                trailing: Text(
+                  '${occurrence.type == TransactionType.expense ? '-' : '+'}'
+                  '${_money(context, occurrence.amount)}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: occurrence.type == TransactionType.expense
+                        ? AppColors.danger
+                        : AppColors.ink,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -218,25 +322,53 @@ class _BudgetCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(categoryName, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                Text(
+                  categoryName,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 Row(
                   children: [
                     if (isOverLimit)
                       Padding(
                         padding: EdgeInsets.only(right: 8.w),
                         child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 2.h,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.red.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(999.r),
                           ),
-                          child: Text(l10n.budgetOverLimitLabel,
-                              style: TextStyle(color: Colors.red, fontSize: 11.sp)),
+                          child: Text(
+                            l10n.budgetOverLimitLabel,
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontSize: 11.sp,
+                            ),
+                          ),
                         ),
                       ),
-                    InkWell(onTap: onEdit, child: Icon(Icons.edit_outlined, size: 18.sp, color: AppColors.muted)),
+                    InkWell(
+                      onTap: onEdit,
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: 18.sp,
+                        color: AppColors.muted,
+                      ),
+                    ),
                     SizedBox(width: 10.w),
-                    InkWell(onTap: onDelete, child: Icon(Icons.delete_outline, size: 18.sp, color: AppColors.muted)),
+                    InkWell(
+                      onTap: onDelete,
+                      child: Icon(
+                        Icons.delete_outline,
+                        size: 18.sp,
+                        color: AppColors.muted,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -256,7 +388,9 @@ class _BudgetCard extends StatelessWidget {
                 value: ratio,
                 minHeight: 8.h,
                 backgroundColor: AppColors.line,
-                valueColor: AlwaysStoppedAnimation(isOverLimit ? Colors.red : AppColors.accent),
+                valueColor: AlwaysStoppedAnimation(
+                  isOverLimit ? Colors.red : AppColors.accent,
+                ),
               ),
             ),
           ],
@@ -278,7 +412,9 @@ class _AmountInputDialog extends StatefulWidget {
 
 class _AmountInputDialogState extends State<_AmountInputDialog> {
   late final _controller = TextEditingController(
-    text: widget.initialValue == null ? '' : widget.initialValue!.toStringAsFixed(2),
+    text: widget.initialValue == null
+        ? ''
+        : widget.initialValue!.toStringAsFixed(2),
   );
 
   @override
@@ -291,7 +427,9 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
     final l10n = AppLocalizations.of(context)!;
     final amount = double.tryParse(_controller.text.trim());
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.budgetAmountInvalidError)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.budgetAmountInvalidError)));
       return;
     }
     Navigator.of(context).pop(amount);
@@ -316,26 +454,6 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
         ),
         FilledButton(onPressed: _submit, child: Text(l10n.budgetDialogSave)),
       ],
-    );
-  }
-}
-
-class _ReminderRow extends StatelessWidget {
-  const _ReminderRow({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(fontSize: 14.sp)),
-          Text(value, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-        ],
-      ),
     );
   }
 }

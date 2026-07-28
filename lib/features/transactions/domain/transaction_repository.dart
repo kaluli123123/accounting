@@ -25,5 +25,18 @@ abstract interface class TransactionRepository {
 
   /// 指定分类在 `start`(含) 到 `end`(不含) 之间的支出(`type == expense`)总额，
   /// 供预算"已花费"计算复用，避免 Budget 仓库自己再写一遍查询。
-  Future<double> sumExpenseByCategory(String categoryId, DateTime start, DateTime end);
+  Future<double> sumExpenseByCategory(
+    String categoryId,
+    DateTime start,
+    DateTime end,
+  );
+
+  /// 原子写入一个导入批次，并同步更新所有受影响账户的余额。
+  Future<void> importBatch(String batchId, List<TransactionDraft> drafts);
+
+  /// 返回已导入批次摘要，按导入时间倒序。
+  Future<List<ImportBatch>> getImportBatches();
+
+  /// 原子撤销一个导入批次：先反向恢复账户余额，再删除批次流水。
+  Future<void> rollbackImportBatch(String batchId);
 }

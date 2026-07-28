@@ -56,29 +56,36 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
 
   Future<void> _handleExport() async {
     final l10n = AppLocalizations.of(context)!;
-    if (!_includeTransactions && !_includeBudgets && !_includeBalanceAdjustments) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.excelExportSelectAtLeastOneError)));
+    if (!_includeTransactions &&
+        !_includeBudgets &&
+        !_includeBalanceAdjustments) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.excelExportSelectAtLeastOneError)),
+      );
       return;
     }
 
     setState(() => _exporting = true);
     try {
       final period = PeriodRange.of(_range, customRange: _customRange);
-      final bytes = await ref.read(excelExporterProvider).export(
+      final bytes = await ref
+          .read(excelExporterProvider)
+          .export(
             start: period.start,
             end: period.end,
             includeTransactions: _includeTransactions,
             includeBudgets: _includeBudgets,
             includeBalanceAdjustments: _includeBalanceAdjustments,
           );
-      final fileName = 'accounting_export_${_fmtDate(period.start)}_${_fmtDate(period.end)}.xlsx';
+      final fileName =
+          'accounting_export_${_fmtDate(period.start)}_${_fmtDate(period.end)}.xlsx';
       await SharePlus.instance.share(
         ShareParams(
           files: [
             XFile.fromData(
               Uint8List.fromList(bytes),
-              mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              mimeType:
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
               name: fileName,
             ),
           ],
@@ -87,8 +94,9 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.excelExportFailedMessage(e.toString()))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.excelExportFailedMessage(e.toString()))),
+      );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -110,8 +118,10 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: [
-          Text(l10n.excelExportRangeSectionTitle,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+          Text(
+            l10n.excelExportRangeSectionTitle,
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+          ),
           SizedBox(height: 8.h),
           Card(
             child: Padding(
@@ -123,7 +133,10 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
                     initialSelection: _range,
                     onSelected: _onRangeSelected,
                     dropdownMenuEntries: rangeLabels.entries
-                        .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
+                        .map(
+                          (e) =>
+                              DropdownMenuEntry(value: e.key, label: e.value),
+                        )
                         .toList(),
                   ),
                   if (_range == 'custom')
@@ -133,7 +146,10 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
                         alignment: Alignment.centerLeft,
                         child: TextButton(
                           onPressed: _pickCustomRange,
-                          child: Text(_customRangeLabel(l10n), style: TextStyle(fontSize: 13.sp)),
+                          child: Text(
+                            _customRangeLabel(l10n),
+                            style: TextStyle(fontSize: 13.sp),
+                          ),
                         ),
                       ),
                     ),
@@ -142,28 +158,42 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
             ),
           ),
           SizedBox(height: 18.h),
-          Text(l10n.excelExportDataSectionTitle,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+          Text(
+            l10n.excelExportDataSectionTitle,
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+          ),
           SizedBox(height: 8.h),
           Card(
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 CheckboxListTile(
-                  title: Text(l10n.excelExportTransactionsLabel, style: TextStyle(fontSize: 14.sp)),
+                  title: Text(
+                    l10n.excelExportTransactionsLabel,
+                    style: TextStyle(fontSize: 14.sp),
+                  ),
                   value: _includeTransactions,
-                  onChanged: (value) => setState(() => _includeTransactions = value ?? false),
-                ),
-                CheckboxListTile(
-                  title: Text(l10n.excelExportBudgetsLabel, style: TextStyle(fontSize: 14.sp)),
-                  value: _includeBudgets,
-                  onChanged: (value) => setState(() => _includeBudgets = value ?? false),
-                ),
-                CheckboxListTile(
-                  title: Text(l10n.excelExportBalanceLabel, style: TextStyle(fontSize: 14.sp)),
-                  value: _includeBalanceAdjustments,
                   onChanged: (value) =>
-                      setState(() => _includeBalanceAdjustments = value ?? false),
+                      setState(() => _includeTransactions = value ?? false),
+                ),
+                CheckboxListTile(
+                  title: Text(
+                    l10n.excelExportBudgetsLabel,
+                    style: TextStyle(fontSize: 14.sp),
+                  ),
+                  value: _includeBudgets,
+                  onChanged: (value) =>
+                      setState(() => _includeBudgets = value ?? false),
+                ),
+                CheckboxListTile(
+                  title: Text(
+                    l10n.excelExportBalanceLabel,
+                    style: TextStyle(fontSize: 14.sp),
+                  ),
+                  value: _includeBalanceAdjustments,
+                  onChanged: (value) => setState(
+                    () => _includeBalanceAdjustments = value ?? false,
+                  ),
                 ),
               ],
             ),
@@ -179,7 +209,10 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
                 ? SizedBox(
                     width: 20.w,
                     height: 20.w,
-                    child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : Text(l10n.excelExportButtonLabel),
           ),

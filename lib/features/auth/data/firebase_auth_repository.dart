@@ -36,17 +36,25 @@ class FirebaseAuthRepository implements AuthRepository {
       return AuthSession(label: demoEmail, email: demoEmail, isDemo: true);
     }
     if (prefs.getBool(_guestSessionPrefsKey) ?? false) {
-      return const AuthSession(label: '离线访客', isAnonymous: true);
+      return const AuthSession(label: '', isAnonymous: true);
     }
     return null;
   }
 
-  /// 把 Firebase 的 `User` 转成对外统一的 [AuthSession]：匿名用户显示"匿名用户"，
-  /// 真实用户优先显示邮箱，没有邮箱(比如某些第三方登录)就退到显示名/uid。
+  /// 把 Firebase 的 `User` 转成对外统一的 [AuthSession]。匿名或未知用户不在
+  /// data 层固化展示文案，由 presentation 层按当前语言生成；真实用户优先使用
+  /// 邮箱，没有邮箱时再退到显示名或 uid。
   AuthSession _fromFirebaseUser(fb.User? user) {
-    if (user == null) return const AuthSession(label: '未知用户');
-    if (user.isAnonymous) return const AuthSession(label: '匿名用户', isAnonymous: true);
-    return AuthSession(label: user.email ?? user.displayName ?? user.uid, email: user.email);
+    if (user == null) {
+      return const AuthSession(label: '');
+    }
+    if (user.isAnonymous) {
+      return const AuthSession(label: '', isAnonymous: true);
+    }
+    return AuthSession(
+      label: user.email ?? user.displayName ?? user.uid,
+      email: user.email,
+    );
   }
 
   /// "先离线使用"：产生一个纯本地、不依赖任何网络请求的访客会话。
@@ -57,7 +65,7 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<AuthSession> signInAsGuest() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_guestSessionPrefsKey, true);
-    return const AuthSession(label: '离线访客', isAnonymous: true);
+    return const AuthSession(label: '', isAnonymous: true);
   }
 
   /// 走真实 Firebase 的匿名登录(需要 Firebase 已配置)。当前"先离线使用"
@@ -75,7 +83,9 @@ class FirebaseAuthRepository implements AuthRepository {
   /// 触发条件：`flutterfire configure` 完成、真实邮箱登录可用后整段移除。
   @override
   Future<AuthSession> signInWithEmail(String email, String password) async {
-    if (kDebugMode && email == demoLoginEmail && password == demoLoginPassword) {
+    if (kDebugMode &&
+        email == demoLoginEmail &&
+        password == demoLoginPassword) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_demoSessionPrefsKey, email);
       return AuthSession(label: email, email: email, isDemo: true);
@@ -96,7 +106,9 @@ class FirebaseAuthRepository implements AuthRepository {
     final account = await GoogleSignIn.instance.authenticate();
     final idToken = account.authentication.idToken;
     final credential = fb.GoogleAuthProvider.credential(idToken: idToken);
-    final userCredential = await fb.FirebaseAuth.instance.signInWithCredential(credential);
+    final userCredential = await fb.FirebaseAuth.instance.signInWithCredential(
+      credential,
+    );
     return _fromFirebaseUser(userCredential.user);
   }
 
@@ -110,7 +122,9 @@ class FirebaseAuthRepository implements AuthRepository {
       idToken: appleCredential.identityToken,
       accessToken: appleCredential.authorizationCode,
     );
-    final userCredential = await fb.FirebaseAuth.instance.signInWithCredential(credential);
+    final userCredential = await fb.FirebaseAuth.instance.signInWithCredential(
+      credential,
+    );
     return _fromFirebaseUser(userCredential.user);
   }
 
@@ -123,8 +137,12 @@ class FirebaseAuthRepository implements AuthRepository {
     if (result.status != LoginStatus.success || accessToken == null) {
       throw StateError(result.message ?? 'Facebook 登录未完成');
     }
-    final credential = fb.FacebookAuthProvider.credential(accessToken.tokenString);
-    final userCredential = await fb.FirebaseAuth.instance.signInWithCredential(credential);
+    final credential = fb.FacebookAuthProvider.credential(
+      accessToken.tokenString,
+    );
+    final userCredential = await fb.FirebaseAuth.instance.signInWithCredential(
+      credential,
+    );
     return _fromFirebaseUser(userCredential.user);
   }
 
@@ -152,16 +170,22 @@ class FirebaseAuthRepository implements AuthRepository {
       }
     });
     try {
-      final launched = await fluwx.authBy(which: NormalAuth(scope: 'snsapi_userinfo'));
+      final launched = await fluwx.authBy(
+        which: NormalAuth(scope: 'snsapi_userinfo'),
+      );
       if (!launched) {
         throw StateError('无法拉起微信授权，请确认已安装微信且已调用 registerApi');
       }
-      final response = await completer.future.timeout(const Duration(minutes: 2));
+      final response = await completer.future.timeout(
+        const Duration(minutes: 2),
+      );
       if (!response.isSuccessful || response.code == null) {
         throw StateError(response.errStr ?? '微信授权被取消或失败');
       }
       // TODO: 调用 cloud_functions 的 mintWeChatCustomToken，Cloud Function 部署后接通。
-      throw UnimplementedError('微信登录的 Cloud Function 尚未部署，见 CLAUDE.md/AGENTS.md');
+      throw UnimplementedError(
+        '微信登录的 Cloud Function 尚未部署，见 CLAUDE.md/AGENTS.md',
+      );
     } finally {
       cancelable.cancel();
     }

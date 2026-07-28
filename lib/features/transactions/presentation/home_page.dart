@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/categories/category_display_name.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/period_range.dart';
 import '../../accounts/application/account_providers.dart';
@@ -12,24 +14,13 @@ import '../../../core/categories/domain/category.dart';
 import '../application/transaction_providers.dart';
 import '../domain/transaction.dart';
 
-/// 首页：总可用余额(所有账户余额之和，信用卡欠款在余额调整/记账时已经是
-/// 负值，直接相加就是正确的净可用资金) + 交易流水(按 _range 从真实数据
-/// 筛选，可上下滑动)。
+/// 首页：按币种分组展示账户余额，并按时间范围展示真实交易流水。
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
 }
-
-/// 交易流水的时间范围筛选，'custom' 对应用户手动选的起止日期。
-const _rangeLabels = {
-  'week': '周',
-  'month': '月',
-  'quarter': '季度',
-  'year': '年',
-  'custom': '自定义',
-};
 
 class _HomePageState extends ConsumerState<HomePage> {
   String _range = 'month';
@@ -52,20 +43,42 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (value == 'custom') _pickCustomRange();
   }
 
-  String get _customRangeLabel {
+  String _customRangeLabel(BuildContext context, AppLocalizations l10n) {
     final range = _customRange;
-    if (range == null) return '选择日期范围';
-    String fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    return '${fmt(range.start)} ~ ${fmt(range.end)}';
+    if (range == null) return l10n.homeSelectDateRange;
+    final localizations = MaterialLocalizations.of(context);
+    return l10n.reportsDateRange(
+      localizations.formatShortDate(range.start),
+      localizations.formatShortDate(range.end),
+    );
   }
 
-  String _formatDateLabel(DateTime date) {
+  String _formatDateLabel(
+    BuildContext context,
+    AppLocalizations l10n,
+    DateTime date,
+  ) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final txnDate = DateTime(date.year, date.month, date.day);
-    if (txnDate == today) return '今天';
-    if (txnDate == today.subtract(const Duration(days: 1))) return '昨天';
-    return '${date.month}月${date.day}日';
+    if (txnDate == today) return l10n.homeTodayLabel;
+    if (txnDate == today.subtract(const Duration(days: 1))) {
+      return l10n.homeYesterdayLabel;
+    }
+    return MaterialLocalizations.of(context).formatShortDate(date);
+  }
+
+  String _formatAmount(BuildContext context, Transaction transaction) {
+    final formatted = NumberFormat.simpleCurrency(
+      name: transaction.currencyCode,
+      locale: Localizations.localeOf(context).toLanguageTag(),
+    ).format(transaction.amount);
+    return switch (transaction.type) {
+      TransactionType.income => '+$formatted',
+      TransactionType.expense => '-$formatted',
+      TransactionType.transfer ||
+      TransactionType.balanceAdjustment => formatted,
+    };
   }
 
   @override
@@ -73,30 +86,48 @@ class _HomePageState extends ConsumerState<HomePage> {
     final l10n = AppLocalizations.of(context)!;
     final period = PeriodRange.of(_range, customRange: _customRange);
     final accountsAsync = ref.watch(accountListProvider);
-    final transactionsAsync = ref.watch(transactionsByDateRangeProvider(period.start, period.end));
+    final transactionsAsync = ref.watch(
+      transactionsByDateRangeProvider(period.start, period.end),
+    );
     final categoriesAsync = ref.watch(categoryListProvider);
+    final rangeLabels = {
+      'week': l10n.periodWeekLabel,
+      'month': l10n.periodMonthLabel,
+      'quarter': l10n.periodQuarterLabel,
+      'year': l10n.periodYearLabel,
+      'custom': l10n.reportsCustomRangeLabel,
+    };
     final categoryNames = <String, String>{
       for (final category in categoriesAsync.value ?? const <Category>[])
-        category.id: category.name,
+        category.id: categoryDisplayName(l10n, category),
     };
 
-    final totalBalance =
-        (accountsAsync.value ?? const <Account>[]).fold(0.0, (sum, a) => sum + a.balance);
+    final balancesByCurrency = <String, double>{};
+    for (final account in accountsAsync.value ?? const <Account>[]) {
+      balancesByCurrency.update(
+        account.currencyCode,
+        (value) => value + account.balance,
+        ifAbsent: () => account.balance,
+      );
+    }
 
     return ListView(
       padding: EdgeInsets.all(16.w),
       children: [
-        _BalanceHero(totalBalance: totalBalance),
+        _BalanceSummary(balancesByCurrency: balancesByCurrency),
         SizedBox(height: 18.h),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('交易流水', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+            Text(
+              l10n.homeTransactionsTitle,
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+            ),
             DropdownMenu<String>(
               initialSelection: _range,
               onSelected: _onRangeSelected,
               textStyle: TextStyle(fontSize: 13.sp),
-              dropdownMenuEntries: _rangeLabels.entries
+              dropdownMenuEntries: rangeLabels.entries
                   .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
                   .toList(),
             ),
@@ -108,7 +139,10 @@ class _HomePageState extends ConsumerState<HomePage> {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: _pickCustomRange,
-              child: Text(_customRangeLabel, style: TextStyle(fontSize: 12.sp)),
+              child: Text(
+                _customRangeLabel(context, l10n),
+                style: TextStyle(fontSize: 12.sp),
+              ),
             ),
           ),
         ],
@@ -138,16 +172,24 @@ class _HomePageState extends ConsumerState<HomePage> {
                       _TransactionRow(
                         merchant: txn.merchant?.isNotEmpty == true
                             ? txn.merchant!
-                            : (txn.type == TransactionType.transfer
-                                ? l10n.transactionTypeTransferLabel
-                                : (categoryNames[txn.categoryId] ?? '')),
-                        meta:
-                            '${_formatDateLabel(txn.occurredAt)} · ${txn.type == TransactionType.transfer ? l10n.transactionTypeTransferLabel : (categoryNames[txn.categoryId] ?? '')}',
-                        amount: txn.type == TransactionType.income
-                            ? '+¥ ${txn.amount.toStringAsFixed(2)}'
-                            : txn.type == TransactionType.transfer
-                                ? '¥ ${txn.amount.toStringAsFixed(2)}'
-                                : '-¥ ${txn.amount.toStringAsFixed(2)}',
+                            : switch (txn.type) {
+                                TransactionType.expense =>
+                                  l10n.transactionTypeExpenseLabel,
+                                TransactionType.income =>
+                                  l10n.transactionTypeIncomeLabel,
+                                TransactionType.transfer =>
+                                  l10n.transactionTypeTransferLabel,
+                                TransactionType.balanceAdjustment =>
+                                  l10n.transactionTypeBalanceAdjustmentLabel,
+                              },
+                        meta: l10n.homeTransactionMeta(
+                          _formatDateLabel(context, l10n, txn.occurredAt),
+                          txn.type == TransactionType.transfer
+                              ? l10n.transactionTypeTransferLabel
+                              : (categoryNames[txn.categoryId] ??
+                                    l10n.categoryUnknownLabel),
+                        ),
+                        amount: _formatAmount(context, txn),
                         isIncome: txn.type == TransactionType.income,
                       ),
                   ],
@@ -161,10 +203,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
-class _BalanceHero extends StatelessWidget {
-  const _BalanceHero({required this.totalBalance});
+class _BalanceSummary extends StatelessWidget {
+  const _BalanceSummary({required this.balancesByCurrency});
 
-  final double totalBalance;
+  final Map<String, double> balancesByCurrency;
 
   @override
   Widget build(BuildContext context) {
@@ -177,29 +219,41 @@ class _BalanceHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('总可用余额', style: TextStyle(color: Colors.white70, fontSize: 12.sp)),
-          SizedBox(height: 6.h),
-          Text('¥ ${totalBalance.toStringAsFixed(2)}',
-              style: TextStyle(
-                  color: Colors.white, fontSize: 34.sp, fontWeight: FontWeight.w800)),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('计算余额 ¥ ${totalBalance.toStringAsFixed(2)}',
-                  style: TextStyle(color: Colors.white70, fontSize: 12.sp)),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(999.r),
-                ),
-                child: Text('数据可信',
-                    style: TextStyle(
-                        color: AppColors.accent, fontSize: 12.sp, fontWeight: FontWeight.w700)),
-              ),
-            ],
+          Text(
+            AppLocalizations.of(context)!.homeAccountBalancesTitle,
+            style: TextStyle(color: Colors.white70, fontSize: 12.sp),
           ),
+          SizedBox(height: 10.h),
+          if (balancesByCurrency.isEmpty)
+            Text(
+              AppLocalizations.of(context)!.homeNoAccountsBalanceMessage,
+              style: TextStyle(color: Colors.white, fontSize: 14.sp),
+            )
+          else
+            for (final entry in balancesByCurrency.entries)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 4.h),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      entry.key,
+                      style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                    ),
+                    Text(
+                      NumberFormat.simpleCurrency(
+                        name: entry.key,
+                        locale: Localizations.localeOf(context).toLanguageTag(),
+                      ).format(entry.value),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
         ],
       ),
     );
@@ -232,17 +286,28 @@ class _TransactionRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(merchant, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                Text(meta, style: TextStyle(color: AppColors.muted, fontSize: 12.sp)),
+                Text(
+                  merchant,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  meta,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                ),
               ],
             ),
           ),
-          Text(amount,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: isIncome ? AppColors.accent : AppColors.ink,
-              )),
+          Text(
+            amount,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: isIncome ? AppColors.accent : AppColors.ink,
+            ),
+          ),
         ],
       ),
     );

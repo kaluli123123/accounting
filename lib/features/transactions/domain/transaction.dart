@@ -35,6 +35,73 @@ class Transaction {
   final String? merchant;
   final String? note;
 
-  /// 导入批次标签，本计划的导入功能不在范围内，恒为空。
+  /// 导入批次标签；手动记账为空，CSV/Excel 导入记录同批次共享一个值。
   final String? importBatchId;
+}
+
+/// 尚未持久化的交易输入，供 CSV/Excel 导入预览确认后批量提交。
+class TransactionDraft {
+  const TransactionDraft({
+    required this.type,
+    required this.amount,
+    required this.currencyCode,
+    required this.occurredAt,
+    this.categoryId,
+    this.accountId,
+    this.fromAccountId,
+    this.toAccountId,
+    this.merchant,
+    this.note,
+  });
+
+  final TransactionType type;
+  final double amount;
+  final String currencyCode;
+  final DateTime occurredAt;
+  final String? categoryId;
+  final String? accountId;
+  final String? fromAccountId;
+  final String? toAccountId;
+  final String? merchant;
+  final String? note;
+}
+
+/// 打开记账表单时使用的预填数据；模板只填入这些字段，不会绕过人工确认。
+class TransactionPrefill {
+  const TransactionPrefill({
+    required this.type,
+    required this.amount,
+    required this.currencyCode,
+    this.categoryId,
+    this.categoryLabel,
+    this.accountId,
+    this.fromAccountId,
+    this.toAccountId,
+    this.merchant,
+    this.note,
+  });
+
+  final TransactionType type;
+  final double amount;
+  final String currencyCode;
+  final String? categoryId;
+  final String? categoryLabel;
+  final String? accountId;
+  final String? fromAccountId;
+  final String? toAccountId;
+  final String? merchant;
+  final String? note;
+}
+
+/// 一次可回滚导入的摘要；批次内所有交易共享 [id]。
+class ImportBatch {
+  const ImportBatch({
+    required this.id,
+    required this.importedAt,
+    required this.transactionCount,
+  });
+
+  final String id;
+  final DateTime importedAt;
+  final int transactionCount;
 }

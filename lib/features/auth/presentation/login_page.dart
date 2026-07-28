@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../application/auth_controller.dart';
-import '../data/firebase_auth_repository.dart' show demoLoginEmail, demoLoginPassword;
+import '../data/firebase_auth_repository.dart'
+    show demoLoginEmail, demoLoginPassword;
 
 /// 登录页，对齐低保真原型的 #auth 区块：邮箱密码 + 第三方登录 + 先离线使用。
 /// 所有按钮都调用真实的 AuthController 方法；Firebase 项目配置好之前，
@@ -25,8 +27,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   // 默认预填 demo 测试账号，仅 debug 构建：打开页面直接点"登录"就能用。
   // release 构建里 AuthRepository 已经不认这个账号了(kDebugMode 门禁)，
   // 这里预填了也只会导致一次注定失败的真实 Firebase 调用，所以不填。
-  final _emailController = TextEditingController(text: kDebugMode ? demoLoginEmail : null);
-  final _passwordController = TextEditingController(text: kDebugMode ? demoLoginPassword : null);
+  final _emailController = TextEditingController(
+    text: kDebugMode ? demoLoginEmail : null,
+  );
+  final _passwordController = TextEditingController(
+    text: kDebugMode ? demoLoginPassword : null,
+  );
   bool _busy = false;
 
   @override
@@ -42,11 +48,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     try {
       await action();
       if (mounted) context.go(AppRoutes.home);
-    } catch (e) {
+    } catch (error, stackTrace) {
+      debugPrint('Sign-in failed: $error\n$stackTrace');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('登录失败：$e')),
-        );
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.loginFailedGeneric)));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -54,15 +62,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _signInWithEmail() async {
-    await _run(() => ref
-        .read(authControllerProvider.notifier)
-        .signInWithEmail(_emailController.text.trim(), _passwordController.text));
+    await _run(
+      () => ref
+          .read(authControllerProvider.notifier)
+          .signInWithEmail(
+            _emailController.text.trim(),
+            _passwordController.text,
+          ),
+    );
   }
 
-  Future<void> _useOffline() => _run(() => ref.read(authControllerProvider.notifier).signInAsGuest());
+  Future<void> _useOffline() =>
+      _run(() => ref.read(authControllerProvider.notifier).signInAsGuest());
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -78,23 +93,34 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   borderRadius: BorderRadius.circular(18.r),
                 ),
                 alignment: Alignment.center,
-                child: Text('¥',
-                    style: TextStyle(color: Colors.white, fontSize: 28.sp, fontWeight: FontWeight.w700)),
+                child: Text(
+                  '¥',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 28.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               SizedBox(height: 20.h),
-              Text('欢迎回来', style: TextStyle(fontSize: 28.sp, fontWeight: FontWeight.w700)),
+              Text(
+                l10n.loginWelcomeTitle,
+                style: TextStyle(fontSize: 28.sp, fontWeight: FontWeight.w700),
+              ),
               SizedBox(height: 8.h),
-              Text('记录自己的生活，也可以和家人、朋友一起记。',
-                  style: TextStyle(color: AppColors.muted, fontSize: 14.sp)),
+              Text(
+                l10n.loginWelcomeSubtitle,
+                style: TextStyle(color: AppColors.muted, fontSize: 14.sp),
+              ),
               SizedBox(height: 24.h),
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 style: TextStyle(fontSize: 14.sp),
-                decoration: const InputDecoration(
-                  labelText: '邮箱',
-                  hintText: 'you@example.com',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.loginEmailFieldLabel,
+                  hintText: l10n.loginEmailFieldHint,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               SizedBox(height: 12.h),
@@ -102,33 +128,37 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 controller: _passwordController,
                 obscureText: true,
                 style: TextStyle(fontSize: 14.sp),
-                decoration: const InputDecoration(
-                  labelText: '密码',
-                  hintText: '至少 8 位',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.loginPasswordFieldLabel,
+                  hintText: l10n.loginPasswordFieldHint,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               SizedBox(height: 8.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(onPressed: () {}, child: Text('忘记密码？', style: TextStyle(fontSize: 14.sp))),
-                  Text('登录即表示同意隐私政策',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12.sp)),
-                ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  l10n.loginPrivacyNotice,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                ),
               ),
               SizedBox(height: 8.h),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _busy ? null : _signInWithEmail,
-                  child: Text('登录', style: TextStyle(fontSize: 14.sp)),
+                  child: Text(
+                    l10n.loginButton,
+                    style: TextStyle(fontSize: 14.sp),
+                  ),
                 ),
               ),
               if (kDebugMode) ...[
                 SizedBox(height: 6.h),
-                Text('已预填测试账号，直接点"登录"即可（仅 debug 构建可用）',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12.sp)),
+                Text(
+                  l10n.loginDebugAccountHint,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                ),
               ],
               SizedBox(height: 20.h),
               Row(
@@ -136,7 +166,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   const Expanded(child: Divider()),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10.w),
-                    child: Text('其他方式', style: TextStyle(color: AppColors.muted, fontSize: 12.sp)),
+                    child: Text(
+                      l10n.loginOtherMethodsLabel,
+                      style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                    ),
                   ),
                   const Expanded(child: Divider()),
                 ],
@@ -147,36 +180,54 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 runSpacing: 10.h,
                 children: [
                   _ProviderButton(
-                    label: 'Apple',
+                    label: l10n.loginProviderApple,
                     onPressed: _busy
                         ? null
-                        : () => _run(() => ref.read(authControllerProvider.notifier).signInWithApple()),
+                        : () => _run(
+                            () => ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithApple(),
+                          ),
                   ),
                   _ProviderButton(
-                    label: 'Google',
+                    label: l10n.loginProviderGoogle,
                     onPressed: _busy
                         ? null
-                        : () => _run(() => ref.read(authControllerProvider.notifier).signInWithGoogle()),
+                        : () => _run(
+                            () => ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithGoogle(),
+                          ),
                   ),
                   _ProviderButton(
-                    label: 'Facebook',
+                    label: l10n.loginProviderFacebook,
                     onPressed: _busy
                         ? null
-                        : () =>
-                            _run(() => ref.read(authControllerProvider.notifier).signInWithFacebook()),
+                        : () => _run(
+                            () => ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithFacebook(),
+                          ),
                   ),
                   _ProviderButton(
-                    label: 'X',
+                    label: l10n.loginProviderX,
                     onPressed: _busy
                         ? null
-                        : () => _run(() => ref.read(authControllerProvider.notifier).signInWithX()),
+                        : () => _run(
+                            () => ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithX(),
+                          ),
                   ),
                   _ProviderButton(
-                    label: '微信',
+                    label: l10n.loginProviderWeChat,
                     onPressed: _busy
                         ? null
-                        : () =>
-                            _run(() => ref.read(authControllerProvider.notifier).signInWithWeChat()),
+                        : () => _run(
+                            () => ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithWeChat(),
+                          ),
                   ),
                 ],
               ),
@@ -185,13 +236,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 width: double.infinity,
                 child: FilledButton.tonal(
                   onPressed: _busy ? null : _useOffline,
-                  child: Text('先离线使用', style: TextStyle(fontSize: 14.sp)),
+                  child: Text(
+                    l10n.loginOfflineButton,
+                    style: TextStyle(fontSize: 14.sp),
+                  ),
                 ),
               ),
               SizedBox(height: 24.h),
               Center(
-                child: Text('已有账号？登录后可跨设备同步个人与共享账本',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12.sp)),
+                child: Text(
+                  l10n.loginSyncHint,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                ),
               ),
             ],
           ),
@@ -208,6 +264,9 @@ class _ProviderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(onPressed: onPressed, child: Text(label, style: TextStyle(fontSize: 14.sp)));
+    return OutlinedButton(
+      onPressed: onPressed,
+      child: Text(label, style: TextStyle(fontSize: 14.sp)),
+    );
   }
 }

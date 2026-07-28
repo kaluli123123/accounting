@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/account_providers.dart';
 import '../domain/account.dart';
+import 'account_display_name.dart';
 
 /// 余额调整记录查看页：跨所有账户的手动余额修改历史，按时间倒序展示
 /// (账户名 + 调整时间 + "旧值 -> 新值" + 增减金额 + 操作人)。
@@ -27,12 +28,15 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.balanceAdjustmentHistoryPageTitle)),
       body: historyAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) =>
-            Center(child: Text(l10n.balanceAdjustmentHistoryLoadErrorMessage(e.toString()))),
+        error: (e, st) => Center(
+          child: Text(
+            l10n.balanceAdjustmentHistoryLoadErrorMessage(e.toString()),
+          ),
+        ),
         data: (history) {
           final accountNames = <String, String>{
             for (final account in accountsAsync.value ?? const <Account>[])
-              account.id: account.name,
+              account.id: accountDisplayName(l10n, account),
           };
 
           if (history.isEmpty) {
@@ -50,28 +54,39 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
             separatorBuilder: (context, index) => SizedBox(height: 10.h),
             itemBuilder: (context, index) {
               final adjustment = history[index];
-              final accountName = accountNames[adjustment.accountId] ?? adjustment.accountId;
+              final accountName =
+                  accountNames[adjustment.accountId] ?? adjustment.accountId;
               final isIncrease = adjustment.deltaAmount >= 0;
               final deltaText =
                   '${isIncrease ? '+' : ''}¥ ${adjustment.deltaAmount.toStringAsFixed(2)}';
 
               return Card(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(accountName,
-                              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                          Text(
+                            accountName,
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           Text(
                             deltaText,
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
-                              color: isIncrease ? AppColors.accent : AppColors.ink,
+                              color: isIncrease
+                                  ? AppColors.accent
+                                  : AppColors.ink,
                             ),
                           ),
                         ],
@@ -83,12 +98,18 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
                           '¥ ${adjustment.newBalance.toStringAsFixed(2)}',
                           adjustment.operatorLabel,
                         ),
-                        style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.sp,
+                        ),
                       ),
                       SizedBox(height: 2.h),
                       Text(
                         _formatDateTime(adjustment.adjustedAt),
-                        style: TextStyle(color: AppColors.muted, fontSize: 11.sp),
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 11.sp,
+                        ),
                       ),
                     ],
                   ),
