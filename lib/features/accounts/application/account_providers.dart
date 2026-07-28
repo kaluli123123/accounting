@@ -29,6 +29,7 @@ class AccountList extends _$AccountList {
     required String currencyCode,
     required double initialBalance,
     required AccountOwnerType ownerType,
+    String? ownerUid,
   }) async {
     await _repository.createAccount(
       name: name,
@@ -36,6 +37,7 @@ class AccountList extends _$AccountList {
       currencyCode: currencyCode,
       initialBalance: initialBalance,
       ownerType: ownerType,
+      ownerUid: ownerUid,
     );
   }
 
@@ -43,8 +45,14 @@ class AccountList extends _$AccountList {
   Future<void> setOwnerType({
     required String accountId,
     required AccountOwnerType ownerType,
+    String? ownerUid,
   }) async {
-    await _repository.setOwnerType(accountId, ownerType);
+    await _repository.setOwnerType(accountId, ownerType, ownerUid: ownerUid);
+  }
+
+  /// 归档账户但保留历史流水；仓库的活动账户流会自动移除该账户。
+  Future<void> archiveAccount(String accountId) async {
+    await _repository.archiveAccount(accountId);
   }
 
   /// 手动把账户余额改成 `newBalance`，仓库层会在同一事务里生成审计记录，
@@ -53,11 +61,15 @@ class AccountList extends _$AccountList {
     required String accountId,
     required double newBalance,
     required String operatorLabel,
+    String? operatorUid,
+    String? note,
   }) async {
     await _repository.adjustBalance(
       accountId: accountId,
       newBalance: newBalance,
       operatorLabel: operatorLabel,
+      operatorUid: operatorUid,
+      note: note,
     );
   }
 }

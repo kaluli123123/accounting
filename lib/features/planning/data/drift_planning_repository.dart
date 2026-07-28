@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../sync/domain/sync_models.dart';
+import '../../sync/domain/sync_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../domain/cash_flow_rule.dart';
 import '../domain/planning_repository.dart';
@@ -8,9 +10,10 @@ import '../domain/transaction_template.dart';
 
 /// [PlanningRepository] 的 Drift 实现，模板和规则都保存在本地数据库。
 class DriftPlanningRepository implements PlanningRepository {
-  DriftPlanningRepository(this._db);
+  DriftPlanningRepository(this._db, this._sync);
 
   final AppDatabase _db;
+  final SyncMutationRecorder _sync;
 
   @override
   Stream<List<TransactionTemplate>> watchTemplates() {
@@ -26,25 +29,31 @@ class DriftPlanningRepository implements PlanningRepository {
     _validateTemplate(draft);
     final now = DateTime.now();
     final id = 'tpl_${now.microsecondsSinceEpoch}';
-    await _db
-        .into(_db.transactionTemplates)
-        .insert(
-          TransactionTemplatesCompanion.insert(
-            id: id,
-            name: draft.name.trim(),
-            transactionType: draft.type.name,
-            amount: draft.amount,
-            currencyCode: draft.currencyCode,
-            categoryId: Value(draft.categoryId),
-            accountId: Value(draft.accountId),
-            fromAccountId: Value(draft.fromAccountId),
-            toAccountId: Value(draft.toAccountId),
-            merchant: Value(_optionalText(draft.merchant)),
-            note: Value(_optionalText(draft.note)),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.transactionTemplates)
+          .insert(
+            TransactionTemplatesCompanion.insert(
+              id: id,
+              name: draft.name.trim(),
+              transactionType: draft.type.name,
+              amount: draft.amount,
+              currencyCode: draft.currencyCode,
+              categoryId: Value(draft.categoryId),
+              accountId: Value(draft.accountId),
+              fromAccountId: Value(draft.fromAccountId),
+              toAccountId: Value(draft.toAccountId),
+              merchant: Value(_optionalText(draft.merchant)),
+              note: Value(_optionalText(draft.note)),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      final row = await (_db.select(
+        _db.transactionTemplates,
+      )..where((table) => table.id.equals(id))).getSingle();
+      await _enqueueTemplate(row);
+    });
     return TransactionTemplate(
       id: id,
       name: draft.name.trim(),
@@ -64,39 +73,51 @@ class DriftPlanningRepository implements PlanningRepository {
   @override
   Future<void> updateTemplate(String id, TransactionTemplateDraft draft) async {
     _validateTemplate(draft);
-    final updated =
-        await (_db.update(
-          _db.transactionTemplates,
-        )..where((table) => table.id.equals(id))).write(
-          TransactionTemplatesCompanion(
-            name: Value(draft.name.trim()),
-            transactionType: Value(draft.type.name),
-            amount: Value(draft.amount),
-            currencyCode: Value(draft.currencyCode),
-            categoryId: Value(draft.categoryId),
-            accountId: Value(draft.accountId),
-            fromAccountId: Value(draft.fromAccountId),
-            toAccountId: Value(draft.toAccountId),
-            merchant: Value(_optionalText(draft.merchant)),
-            note: Value(_optionalText(draft.note)),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-    _ensureUpdated(updated, id);
+    await _db.transaction(() async {
+      final updated =
+          await (_db.update(
+            _db.transactionTemplates,
+          )..where((table) => table.id.equals(id))).write(
+            TransactionTemplatesCompanion(
+              name: Value(draft.name.trim()),
+              transactionType: Value(draft.type.name),
+              amount: Value(draft.amount),
+              currencyCode: Value(draft.currencyCode),
+              categoryId: Value(draft.categoryId),
+              accountId: Value(draft.accountId),
+              fromAccountId: Value(draft.fromAccountId),
+              toAccountId: Value(draft.toAccountId),
+              merchant: Value(_optionalText(draft.merchant)),
+              note: Value(_optionalText(draft.note)),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+      _ensureUpdated(updated, id);
+      final row = await (_db.select(
+        _db.transactionTemplates,
+      )..where((table) => table.id.equals(id))).getSingle();
+      await _enqueueTemplate(row);
+    });
   }
 
   @override
   Future<void> setTemplateActive(String id, bool isActive) async {
-    final updated =
-        await (_db.update(
-          _db.transactionTemplates,
-        )..where((table) => table.id.equals(id))).write(
-          TransactionTemplatesCompanion(
-            isActive: Value(isActive),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-    _ensureUpdated(updated, id);
+    await _db.transaction(() async {
+      final updated =
+          await (_db.update(
+            _db.transactionTemplates,
+          )..where((table) => table.id.equals(id))).write(
+            TransactionTemplatesCompanion(
+              isActive: Value(isActive),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+      _ensureUpdated(updated, id);
+      final row = await (_db.select(
+        _db.transactionTemplates,
+      )..where((table) => table.id.equals(id))).getSingle();
+      await _enqueueTemplate(row);
+    });
   }
 
   @override
@@ -111,25 +132,31 @@ class DriftPlanningRepository implements PlanningRepository {
     _validateRule(draft);
     final now = DateTime.now();
     final id = 'rule_${now.microsecondsSinceEpoch}';
-    await _db
-        .into(_db.cashFlowRules)
-        .insert(
-          CashFlowRulesCompanion.insert(
-            id: id,
-            name: draft.name.trim(),
-            transactionType: draft.type.name,
-            amount: draft.amount,
-            currencyCode: draft.currencyCode,
-            accountId: draft.accountId,
-            categoryId: draft.categoryId,
-            merchant: Value(_optionalText(draft.merchant)),
-            note: Value(_optionalText(draft.note)),
-            frequency: draft.frequency.name,
-            startDate: draft.startDate,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.cashFlowRules)
+          .insert(
+            CashFlowRulesCompanion.insert(
+              id: id,
+              name: draft.name.trim(),
+              transactionType: draft.type.name,
+              amount: draft.amount,
+              currencyCode: draft.currencyCode,
+              accountId: draft.accountId,
+              categoryId: draft.categoryId,
+              merchant: Value(_optionalText(draft.merchant)),
+              note: Value(_optionalText(draft.note)),
+              frequency: draft.frequency.name,
+              startDate: draft.startDate,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      final row = await (_db.select(
+        _db.cashFlowRules,
+      )..where((table) => table.id.equals(id))).getSingle();
+      await _enqueueRule(row);
+    });
     return CashFlowRule(
       id: id,
       name: draft.name.trim(),
@@ -149,39 +176,51 @@ class DriftPlanningRepository implements PlanningRepository {
   @override
   Future<void> updateRule(String id, CashFlowRuleDraft draft) async {
     _validateRule(draft);
-    final updated =
-        await (_db.update(
-          _db.cashFlowRules,
-        )..where((table) => table.id.equals(id))).write(
-          CashFlowRulesCompanion(
-            name: Value(draft.name.trim()),
-            transactionType: Value(draft.type.name),
-            amount: Value(draft.amount),
-            currencyCode: Value(draft.currencyCode),
-            accountId: Value(draft.accountId),
-            categoryId: Value(draft.categoryId),
-            merchant: Value(_optionalText(draft.merchant)),
-            note: Value(_optionalText(draft.note)),
-            frequency: Value(draft.frequency.name),
-            startDate: Value(draft.startDate),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-    _ensureUpdated(updated, id);
+    await _db.transaction(() async {
+      final updated =
+          await (_db.update(
+            _db.cashFlowRules,
+          )..where((table) => table.id.equals(id))).write(
+            CashFlowRulesCompanion(
+              name: Value(draft.name.trim()),
+              transactionType: Value(draft.type.name),
+              amount: Value(draft.amount),
+              currencyCode: Value(draft.currencyCode),
+              accountId: Value(draft.accountId),
+              categoryId: Value(draft.categoryId),
+              merchant: Value(_optionalText(draft.merchant)),
+              note: Value(_optionalText(draft.note)),
+              frequency: Value(draft.frequency.name),
+              startDate: Value(draft.startDate),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+      _ensureUpdated(updated, id);
+      final row = await (_db.select(
+        _db.cashFlowRules,
+      )..where((table) => table.id.equals(id))).getSingle();
+      await _enqueueRule(row);
+    });
   }
 
   @override
   Future<void> setRuleActive(String id, bool isActive) async {
-    final updated =
-        await (_db.update(
-          _db.cashFlowRules,
-        )..where((table) => table.id.equals(id))).write(
-          CashFlowRulesCompanion(
-            isActive: Value(isActive),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-    _ensureUpdated(updated, id);
+    await _db.transaction(() async {
+      final updated =
+          await (_db.update(
+            _db.cashFlowRules,
+          )..where((table) => table.id.equals(id))).write(
+            CashFlowRulesCompanion(
+              isActive: Value(isActive),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+      _ensureUpdated(updated, id);
+      final row = await (_db.select(
+        _db.cashFlowRules,
+      )..where((table) => table.id.equals(id))).getSingle();
+      await _enqueueRule(row);
+    });
   }
 
   TransactionTemplate _templateToDomain(TransactionTemplateRow row) {
@@ -215,6 +254,56 @@ class DriftPlanningRepository implements PlanningRepository {
       isActive: row.isActive,
       merchant: row.merchant,
       note: row.note,
+    );
+  }
+
+  Future<void> _enqueueTemplate(TransactionTemplateRow row) {
+    return _sync.enqueueMutation(
+      entityType: SyncEntityType.transactionTemplate,
+      entityId: row.id,
+      operation: SyncOperation.upsert,
+      scopeType: SyncScopeType.local,
+      payload: {
+        'id': row.id,
+        'name': row.name,
+        'transactionType': row.transactionType,
+        'amount': row.amount,
+        'currencyCode': row.currencyCode,
+        'categoryId': row.categoryId,
+        'accountId': row.accountId,
+        'fromAccountId': row.fromAccountId,
+        'toAccountId': row.toAccountId,
+        'merchant': row.merchant,
+        'note': row.note,
+        'isActive': row.isActive,
+        'createdAt': row.createdAt.toUtc().toIso8601String(),
+        'updatedAt': row.updatedAt.toUtc().toIso8601String(),
+      },
+    );
+  }
+
+  Future<void> _enqueueRule(CashFlowRuleRow row) {
+    return _sync.enqueueMutation(
+      entityType: SyncEntityType.cashFlowRule,
+      entityId: row.id,
+      operation: SyncOperation.upsert,
+      scopeType: SyncScopeType.local,
+      payload: {
+        'id': row.id,
+        'name': row.name,
+        'transactionType': row.transactionType,
+        'amount': row.amount,
+        'currencyCode': row.currencyCode,
+        'accountId': row.accountId,
+        'categoryId': row.categoryId,
+        'merchant': row.merchant,
+        'note': row.note,
+        'frequency': row.frequency,
+        'startDate': row.startDate.toUtc().toIso8601String(),
+        'isActive': row.isActive,
+        'createdAt': row.createdAt.toUtc().toIso8601String(),
+        'updatedAt': row.updatedAt.toUtc().toIso8601String(),
+      },
     );
   }
 

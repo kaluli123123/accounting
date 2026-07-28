@@ -3,6 +3,10 @@
   "appTitle": "Accounting",
   "categoryDialogCancel": "Cancel",
   "categoryDialogAdd": "Add",
+  "categoryDialogSave": "Save",
+  "categoryRenameAction": "Rename",
+  "categoryRenameLevel1Title": "Rename category",
+  "categoryRenameLevel2Title": "Rename subcategory",
   "categoryDialogDelete": "Delete",
   "categoryNameFieldHint": "Category name",
   "categoryNameRequiredError": "Please enter a category name",
@@ -10,18 +14,39 @@
   "categoryAddLevel2Title": "Add subcategory",
   "categoryDeleteLevel1Title": "Delete category",
   "categoryDeleteLevel1Message": "Delete \"{name}\"? Its subcategories will be deleted too.",
+  "categoryDeleteInUseMessage": "This category is still used by transactions, budgets, templates, or cash-flow rules. Rename it or update those records first.",
   "categoryDeleteLevel2Title": "Delete subcategory",
   "categoryDeleteLevel2Message": "Delete \"{name}\"?",
   "categoryAddedLevel1Snackbar": "Added category \"{name}\"",
   "categoryDeletedLevel1Snackbar": "Deleted category \"{name}\"",
   "categoryAddedLevel2Snackbar": "Added subcategory \"{name}\"",
   "categoryDeletedLevel2Snackbar": "Deleted subcategory \"{name}\"",
+  "categoryRenamedLevel1Snackbar": "Renamed category to \"{name}\"",
+  "categoryRenamedLevel2Snackbar": "Renamed subcategory to \"{name}\"",
   "categoryEmptyStateMessage": "No categories yet. Tap \"+ Category\" above to create one.",
   "categoryEditModeEnter": "Edit",
   "categoryEditModeExit": "Done",
   "screenshotSuggestionMessage": "New screenshot detected - use it for this entry?",
   "screenshotSuggestionUseAction": "Use",
   "screenshotSuggestionAttachedLabel": "Screenshot attached",
+  "entryAttachmentAddLabel": "Add receipt",
+  "entryAttachmentRemoveTooltip": "Remove receipt",
+  "entryAttachmentFileTypeLabel": "Image or PDF",
+  "entryAttachmentTooLarge": "An attachment cannot exceed 20 MB",
+  "entryOcrActionTooltip": "Recognize and prefill",
+  "entryOcrPrefilledMessage": "Recognition results were prefilled. Review every field before saving.",
+  "entryOcrFailedMessage": "This receipt could not be recognized. Check Firebase setup or choose a clearer file.",
+  "entryOcrLowConfidenceMessage": "Review these low-confidence fields carefully: {fields}",
+  "entryOcrFieldAmount": "amount",
+  "entryOcrFieldCurrency": "currency",
+  "entryOcrFieldMerchant": "merchant",
+  "entryOcrFieldDate": "date",
+  "entryOcrFieldCategory": "category",
+  "entryStatusFieldLabel": "Transaction status",
+  "entryStatusSettledLabel": "Settled",
+  "entryStatusPendingLabel": "Pending",
+  "entryStatusSettledDescription": "Settled and included in balances, budgets, and reports",
+  "entryStatusPendingDescription": "Pending only; excluded from balances and totals until settled",
   "screenshotDetectionSettingTitle": "Auto-detect screenshots",
   "screenshotDetectionSettingSubtitle": "Suggest using your latest screenshot when you return to the app",
   "accountManagementPageTitle": "Accounts",
@@ -32,6 +57,7 @@
   "accountNameFieldHint": "Account name",
   "accountNameRequiredError": "Please enter an account name",
   "accountInitialBalanceFieldHint": "Initial balance (optional, default 0)",
+  "accountCurrencyFieldLabel": "Currency",
   "accountInitialBalanceInvalidError": "Please enter a valid amount",
   "accountKindLabelCash": "Cash",
   "accountKindLabelChecking": "Checking",
@@ -42,11 +68,20 @@
   "accountDialogSave": "Save",
   "accountAdjustBalanceDialogTitle": "Edit balance",
   "accountNewBalanceFieldHint": "New balance",
-  "accountBalanceUpdatedSnackbar": "{name} balance updated to ¥{balance}",
+  "accountBalanceNoteFieldHint": "Reason for adjustment (optional)",
+  "accountBalanceUpdatedSnackbar": "{name} balance updated to {balance}",
   "accountUnknownOperatorLabel": "Unknown user",
+  "accountActionsTooltip": "Account actions",
+  "accountChangeOwnershipAction": "Change ownership",
+  "accountAdjustBalanceAction": "Edit balance",
+  "accountArchiveAction": "Archive account",
+  "accountArchiveConfirmTitle": "Archive account",
+  "accountArchiveConfirmMessage": "After archiving \"{name}\", it will no longer appear in entry forms or the account list. Historical transactions remain available.",
+  "accountArchivedSnackbar": "Archived account \"{name}\"",
   "balanceAdjustmentHistoryPageTitle": "Balance history",
   "balanceAdjustmentHistoryEmptyMessage": "No balance adjustments yet",
   "balanceAdjustmentHistoryLoadErrorMessage": "Failed to load: {error}",
+  "balanceAdjustmentNoteLine": "Note: {note}",
   "balanceAdjustmentDetailLine": "{previous} -> {next} - {operator}",
   "entryInvalidAmountError": "Please enter a valid amount",
   "entryCategoryRequiredError": "Please select a category first",
@@ -68,7 +103,9 @@
   "budgetEmptyStateMessage": "No budgets yet. Tap the button below to create one.",
   "budgetLoadErrorMessage": "Failed to load budgets: {error}",
   "budgetOverLimitLabel": "Over limit",
-  "budgetSpentOfLimit": "¥ {spent} / {limit}",
+  "budgetSpentOfLimit": "{spent} / {limit}",
+  "budgetEditTooltip": "Edit budget",
+  "budgetDeleteTooltip": "Delete budget",
   "homeEmptyTransactionsMessage": "No transactions in this period",
   "homeLoadErrorMessage": "Failed to load: {error}",
   "transactionTypeTransferLabel": "Transfer",
@@ -116,6 +153,7 @@
   "csvIssueInvalidColumnCount": "Column count does not match the header",
   "csvIssueInvalidDate": "Invalid date: {value}",
   "csvIssueInvalidType": "Invalid transaction type: {value}",
+  "csvIssueInvalidStatus": "Invalid transaction status: {value}",
   "csvIssueInvalidAmount": "Amount must be a number greater than 0: {value}",
   "csvIssueInvalidCurrency": "Currency code is required",
   "csvIssueCurrencyMismatch": "Transaction currency {value} does not match the selected account",
@@ -174,7 +212,7 @@
   "accountKindAndOwner": "{kind} · {owner}",
   "accountOwnershipUpdatedSnackbar": "\"{name}\" is now {owner}",
   "familySharedLedgerTitle": "Shared ledger",
-  "familySharedLedgerDescription": "The shared ledger is isolated by account ownership. Transactions from shared accounts appear here. Member invitations and cross-device sync will be enabled after Firebase is configured.",
+  "familySharedLedgerDescription": "The shared ledger is isolated by account ownership. Personal accounts and their transactions are never shown to household members; shared accounts are maintained by the active household.",
   "familyManageAccountsButton": "Manage account ownership",
   "familySharedAccountsTitle": "Shared accounts ({count})",
   "familyNoSharedAccountsMessage": "No shared accounts yet. Open Accounts and change the accounts you want to share to \"Shared\".",
@@ -250,6 +288,7 @@
   "loginProviderFacebook": "Facebook",
   "loginProviderX": "X",
   "loginProviderWeChat": "WeChat",
+  "loginWeChatUnavailableMessage": "WeChat is not configured, SDK registration failed, or WeChat is not installed. Your local ledger was not affected.",
   "loginOfflineButton": "Use offline",
   "loginSyncHint": "After Firebase is configured, sign in to sync personal and shared ledgers across devices",
   "periodWeekLabel": "Week",
@@ -266,6 +305,9 @@
   "reportsBalanceChangeTitle": "Balance changes",
   "reportsViewBalanceHistoryButton": "View adjustment history",
   "reportsBalanceChangeSummary": "Transactions this month {transactions} · manual adjustments {adjustments}",
+  "reportsCurrencySectionTitle": "{currency} summary",
+  "reportsCurrencyBalanceChangeSummary": "{currency}: transactions this month {transactions} · manual adjustments {adjustments}",
+  "reportsNoBalanceChangeMessage": "No transactions or balance adjustments this month",
   "settingsSignedOutLabel": "Signed out",
   "settingsDemoSessionLabel": "{label} · demo account (local)",
   "settingsOfflineSessionLabel": "Offline mode, not synced across devices",
@@ -281,14 +323,34 @@
   "settingsAccountManagementTitle": "Manage accounts",
   "settingsAccountManagementSubtitle": "Balances, types, and personal/shared ownership",
   "settingsDataPrivacySection": "Data and privacy",
+  "settingsCloudSyncTitle": "Cloud sync",
+  "settingsSyncStatusLoading": "Reading local sync status",
+  "settingsSyncStatusWithPending": "{status} · {count} items pending",
+  "@settingsSyncStatusWithPending": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCloudIdentityTitle": "Cross-device and household collaboration",
+  "settingsCloudIdentitySubtitle": "Enable an anonymous cloud identity for this local ledger",
+  "settingsCloudIdentityUnavailableSubtitle": "Firebase is not configured. Local features are unaffected.",
+  "settingsCloudIdentityEnabledMessage": "Cloud identity enabled. Existing local changes will upload during sync.",
+  "settingsCloudIdentityFailedMessage": "Cloud identity setup failed. Your local ledger was not affected.",
   "settingsUsageSection": "Ways to use",
   "settingsOfflineAccountingTitle": "Manual offline accounting",
   "settingsOfflineAccountingSubtitle": "Keep recording without a network connection",
   "settingsEnabledLabel": "Enabled",
   "settingsOcrTitle": "Image/PDF structured prefill",
   "settingsOcrUnavailableSubtitle": "Firebase AI is not configured and will never auto-save a transaction",
+  "settingsOcrAvailableSubtitle": "Images and PDFs can prefill the form, with manual confirmation required",
   "settingsRequiresFirebaseLabel": "Setup required",
   "settingsOcrConfigurationMessage": "The Firebase project is not configured. When OCR is enabled, it will only prefill the form; you must review and save it manually.",
+  "settingsOcrAvailableMessage": "Add an image or PDF in the entry form, then tap Recognize to prefill structured fields. Results are never auto-saved, and low-confidence fields are highlighted for review.",
   "settingsBankSyncTitle": "Bank account sync",
   "settingsBankSyncSubtitle": "This product does not provide this feature",
   "settingsNotProvidedLabel": "Not provided",
@@ -308,8 +370,12 @@
   "categoryUnknownLabel": "Unknown category",
   "entryInvalidExpressionError": "Enter a valid amount expression",
   "entrySavedSnackbar": "Entry saved",
+  "entryUpdatedSnackbar": "Entry updated",
+  "entrySaveFailedMessage": "Save failed: {error}",
+  "entryTransferScopeMismatchMessage": "Personal and shared accounts cannot transfer directly because that could expose private account data during family sync.",
   "entryAccountCurrencyMismatchError": "Selected accounts must use the same currency and match the transaction",
   "entrySheetTitle": "Add entry",
+  "entryEditSheetTitle": "Edit entry",
   "entryCategoryFieldLabel": "Category",
   "entryCategoryPlaceholder": "Select category",
   "entryAccountFieldLabel": "Account",
@@ -327,6 +393,13 @@
   "homeTransactionMeta": "{date} · {category}",
   "homeAccountBalancesTitle": "Account balances by currency",
   "homeNoAccountsBalanceMessage": "No account balances yet",
+  "transactionActionsTooltip": "Transaction actions",
+  "transactionEditAction": "Edit",
+  "transactionDeleteAction": "Delete",
+  "transactionDeleteConfirmTitle": "Delete transaction",
+  "transactionDeleteConfirmMessage": "This will also restore the affected account balances. Continue?",
+  "transactionDeletedSnackbar": "Transaction deleted and account balances restored",
+  "transactionDeleteFailedMessage": "Delete failed: {error}",
   "seedAccountCash": "Cash wallet",
   "seedAccountCreditCard": "Credit card",
   "seedAccountChecking": "Checking account",
@@ -371,11 +444,141 @@
   "seedSubcategoryEducationTraining": "Training",
   "seedSubcategoryEducationExam": "Exams",
   "loginFailedGeneric": "Sign-in did not complete. Check the network or Firebase configuration and try again.",
+  "loginFirebaseUnavailableMessage": "Firebase is not configured, so cloud sign-in is unavailable. You can continue offline.",
+  "loginAccountConflictMessage": "This sign-in method belongs to another account. Your local ledger was not overwritten; resolve the account merge first.",
   "accountLocalOperatorLabel": "Local user",
   "authAnonymousUserLabel": "Anonymous user",
   "authUnknownUserLabel": "Unknown user",
   "fileTypeCsvLabel": "CSV file",
   "fileTypeExcelLabel": "Excel file",
-  "structuredBackupDescription": "The complete backup includes accounts, categories, transactions, budgets, balance audits, templates, and cash-flow plans in a stable JSON format for migration.",
-  "structuredBackupButton": "Export complete structured backup"
+  "structuredBackupDescription": "The complete backup includes accounts, categories, transactions, attachments, budgets, balance audits, templates, and cash-flow plans in a stable JSON format for migration and restore.",
+  "structuredBackupButton": "Export complete structured backup",
+  "structuredBackupSelectRestoreButton": "Choose JSON backup to restore",
+  "structuredBackupFileTypeLabel": "Accounting structured backup",
+  "structuredBackupInvalidMessage": "This file is not a valid or supported accounting backup",
+  "structuredBackupPreviewSummary": "Validated: {accounts} accounts, {transactions} transactions, {attachments} attachments, {budgets} budgets, and {adjustments} balance audits",
+  "structuredBackupRestoreButton": "Restore this backup",
+  "structuredBackupRestoreConfirmTitle": "Replace all local data",
+  "structuredBackupRestoreConfirmMessage": "Restoring deletes the current local ledger and replaces it with the selected backup. This cannot be undone directly. Confirm that the current data is backed up elsewhere first.",
+  "structuredBackupRestoreConfirmButton": "Replace data",
+  "structuredBackupRestoreSuccess": "Structured backup restored",
+  "weChatFileShareButton": "Send file to WeChat",
+  "weChatFileShareUnavailableMessage": "WeChat is not configured, SDK registration failed, or WeChat is not installed. Use system sharing instead.",
+  "weChatFileShareLaunchFailedMessage": "WeChat did not accept the file share request. Use system sharing instead.",
+  "syncStatusTitle": "Cloud sync",
+  "syncNowButton": "Sync now",
+  "syncRetryButton": "Retry failed items",
+  "syncStatusUnavailable": "Cloud is not configured. Local features remain available.",
+  "syncStatusLocalOnly": "This ledger is local only. Cloud identity is not enabled.",
+  "syncStatusOffline": "Network unavailable. Changes are queued locally.",
+  "syncStatusQueued": "Changes are saved locally and waiting to upload.",
+  "syncStatusIdle": "Sync complete",
+  "syncStatusSyncing": "Syncing",
+  "syncStatusConflict": "Version conflicts need your confirmation",
+  "syncStatusError": "Sync failed. Your data remains stored locally.",
+  "syncPendingCount": "{count} items pending",
+  "@syncPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncConflictCount": "{count} conflicts",
+  "@syncConflictCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLastErrorGeneric": "The latest sync attempt failed. Your data remains stored locally.",
+  "syncConflictsTitle": "Pending conflicts",
+  "syncNoConflicts": "There are no pending conflicts",
+  "syncConflictEntity": "{type} · {id}",
+  "@syncConflictEntity": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "syncKeepLocalButton": "Keep local version",
+  "syncUseRemoteButton": "Use cloud version",
+  "syncEntityAccount": "Account",
+  "syncEntityCategory": "Category",
+  "syncEntitySubcategory": "Subcategory",
+  "syncEntityTransaction": "Transaction",
+  "syncEntityAttachment": "Attachment",
+  "syncEntityBudget": "Budget",
+  "syncEntityBalanceAdjustment": "Balance audit",
+  "syncEntityTransactionTemplate": "Transaction template",
+  "syncEntityCashFlowRule": "Cash-flow rule",
+  "syncEntityFullLedger": "Complete ledger",
+  "syncActionFailedGeneric": "The sync action failed. Please try again.",
+  "accountSharedOfflineMessage": "Without a cloud household, shared accounts stay on this device. They sync to members only after you create or join a household.",
+  "familyCloudCollaborationTitle": "Household cloud collaboration",
+  "familyFirebaseUnavailableMessage": "Firebase is not configured, so invitations and member sync are unavailable. Local personal accounting, shared accounts, and import/export remain available.",
+  "familyCloudIdentityRequiredMessage": "Enable a cloud identity before creating or joining a household. Your existing local ledger will not be overwritten.",
+  "familyEnableCloudIdentityAction": "Enable cloud identity",
+  "familyUnknownErrorMessage": "The household action did not complete. Try again later.",
+  "familyInviteInvalidMessage": "The invitation code is invalid or does not exist",
+  "familyInviteExpiredMessage": "The invitation code has expired",
+  "familyInviteUsedMessage": "The invitation code has already been used",
+  "familyInviteRevokedMessage": "The invitation code was revoked",
+  "familyPermissionDeniedMessage": "Your household role cannot perform this action",
+  "familyAlreadyJoinedMessage": "This account already belongs to a household",
+  "familyNotFoundMessage": "The household or member record does not exist",
+  "familyNoHouseholdTitle": "No household yet",
+  "familyNoHouseholdMessage": "Create a household as its owner, or use a one-time invitation code to join an existing household.",
+  "familyCreateAction": "Create household",
+  "familyJoinAction": "Join household",
+  "familyCreateDialogTitle": "Create a household",
+  "familyHouseholdNameFieldLabel": "Household name",
+  "familyCreatedSnackbar": "\"{name}\" created",
+  "@familyCreatedSnackbar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyJoinDialogTitle": "Join with an invitation",
+  "familyInviteCodeFieldLabel": "One-time invitation code",
+  "familyJoinedSnackbar": "Joined \"{name}\"",
+  "@familyJoinedSnackbar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyMemberCount": "{count} members",
+  "@familyMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyMembersTitle": "Household members",
+  "familyRoleOwner": "Owner",
+  "familyRoleMember": "Member",
+  "familyCreateInviteAction": "Create one-time invitation",
+  "familyInviteCreatedTitle": "Invitation created",
+  "familyInviteCreatedDescription": "Send this code to one household member. It can only be used successfully once.",
+  "familyInviteExpiresAt": "Valid until {date}",
+  "@familyInviteExpiresAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "familyRevokeInviteAction": "Revoke now",
+  "familyInviteDoneAction": "Done",
+  "familyInviteRevokedSnackbar": "Invitation revoked"
 }

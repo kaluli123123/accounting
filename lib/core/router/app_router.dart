@@ -14,6 +14,7 @@ import '../../features/settings/presentation/category_management_page.dart';
 import '../../features/settings/presentation/csv_transfer_page.dart';
 import '../../features/settings/presentation/excel_export_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/sync/presentation/sync_status_page.dart';
 import '../../features/transactions/presentation/home_page.dart';
 
 abstract final class AppRoutes {
@@ -29,6 +30,7 @@ abstract final class AppRoutes {
   static const csvTransfer = '/settings/csv-transfer';
   static const excelExport = '/settings/excel-export';
   static const planning = '/settings/planning';
+  static const syncStatus = '/settings/sync';
 }
 
 /// 登录态守卫：未登录访问非 /login 路由会被打回登录页，已登录访问 /login
@@ -100,6 +102,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => PlanningPage(
           initialTab: state.uri.queryParameters['tab'] == 'rules' ? 1 : 0,
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.syncStatus,
+        builder: (context, state) => const SyncStatusPage(),
       ),
     ],
   );

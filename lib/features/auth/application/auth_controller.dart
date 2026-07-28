@@ -24,6 +24,9 @@ class AuthController extends _$AuthController {
     state = AsyncData(await _repository.signInAnonymously());
   }
 
+  /// 为纯本地访客创建 Firebase 匿名 UID，并标记本地账本等待首次上传。
+  Future<void> enableCloudIdentity() => signInAnonymously();
+
   Future<void> signInWithEmail(String email, String password) async {
     state = AsyncData(await _repository.signInWithEmail(email, password));
   }

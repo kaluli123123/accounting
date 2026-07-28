@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/auth_controller.dart';
 import '../data/firebase_auth_repository.dart'
     show demoLoginEmail, demoLoginPassword;
+import '../domain/auth_repository.dart';
 
 /// 登录页，对齐低保真原型的 #auth 区块：邮箱密码 + 第三方登录 + 先离线使用。
 /// 所有按钮都调用真实的 AuthController 方法；Firebase 项目配置好之前，
@@ -48,6 +49,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     try {
       await action();
       if (mounted) context.go(AppRoutes.home);
+    } on CloudIdentityUnavailableException {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.loginFirebaseUnavailableMessage)),
+        );
+      }
+    } on AuthAccountConflictException {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.loginAccountConflictMessage)),
+        );
+      }
+    } on WeChatIdentityUnavailableException {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.loginWeChatUnavailableMessage)),
+        );
+      }
     } catch (error, stackTrace) {
       debugPrint('Sign-in failed: $error\n$stackTrace');
       if (mounted) {

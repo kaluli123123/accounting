@@ -6,8 +6,13 @@ import '../../features/auth/data/firebase_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/budgets/data/drift_budget_repository.dart';
 import '../../features/budgets/domain/budget_repository.dart';
+import '../../features/households/data/firestore_household_repository.dart';
+import '../../features/households/domain/household_repository.dart';
 import '../../features/planning/data/drift_planning_repository.dart';
 import '../../features/planning/domain/planning_repository.dart';
+import '../../features/sync/data/firestore_sync_repository.dart';
+import '../../features/sync/data/local_sync_store.dart';
+import '../../features/sync/domain/sync_repository.dart';
 import '../../features/transactions/data/drift_transaction_repository.dart';
 import '../../features/transactions/domain/transaction_repository.dart';
 import '../categories/data/drift_category_repository.dart';
@@ -24,20 +29,47 @@ void setupServiceLocator() {
   // 全局唯一的本地数据库连接，所有仓库共享同一个实例，保证跨表写入
   // (比如记账同时改交易+账户余额+预算)能落在同一个 db 事务里。
   getIt.registerLazySingleton<AppDatabase>(() => AppDatabase());
+  getIt.registerLazySingleton<LocalSyncStore>(
+    () => LocalSyncStore(getIt<AppDatabase>()),
+  );
+  getIt.registerLazySingleton<SyncMutationRecorder>(
+    () => getIt<LocalSyncStore>(),
+  );
+  getIt.registerLazySingleton<SyncRepository>(
+    () => FirestoreSyncRepository(getIt<LocalSyncStore>()),
+  );
   getIt.registerLazySingleton<AuthRepository>(() => FirebaseAuthRepository());
+  getIt.registerLazySingleton<HouseholdRepository>(
+    () => FirestoreHouseholdRepository(),
+  );
   getIt.registerLazySingleton<CategoryRepository>(
-    () => DriftCategoryRepository(getIt<AppDatabase>()),
+    () => DriftCategoryRepository(
+      getIt<AppDatabase>(),
+      getIt<SyncMutationRecorder>(),
+    ),
   );
   getIt.registerLazySingleton<AccountRepository>(
-    () => DriftAccountRepository(getIt<AppDatabase>()),
+    () => DriftAccountRepository(
+      getIt<AppDatabase>(),
+      getIt<SyncMutationRecorder>(),
+    ),
   );
   getIt.registerLazySingleton<TransactionRepository>(
-    () => DriftTransactionRepository(getIt<AppDatabase>()),
+    () => DriftTransactionRepository(
+      getIt<AppDatabase>(),
+      getIt<SyncMutationRecorder>(),
+    ),
   );
   getIt.registerLazySingleton<BudgetRepository>(
-    () => DriftBudgetRepository(getIt<AppDatabase>()),
+    () => DriftBudgetRepository(
+      getIt<AppDatabase>(),
+      getIt<SyncMutationRecorder>(),
+    ),
   );
   getIt.registerLazySingleton<PlanningRepository>(
-    () => DriftPlanningRepository(getIt<AppDatabase>()),
+    () => DriftPlanningRepository(
+      getIt<AppDatabase>(),
+      getIt<SyncMutationRecorder>(),
+    ),
   );
 }

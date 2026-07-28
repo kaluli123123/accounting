@@ -4,14 +4,20 @@
 class AuthSession {
   const AuthSession({
     required this.label,
+    this.uid,
     this.email,
     this.isAnonymous = false,
     this.isDemo = false,
+    this.hasPendingCloudMigration = false,
   });
 
   /// 用于展示的身份标签，例如邮箱地址、"匿名用户"。
   final String label;
+  final String? uid;
   final String? email;
   final bool isAnonymous;
   final bool isDemo;
+  final bool hasPendingCloudMigration;
+
+  bool get isCloudBacked => uid != null;
 }

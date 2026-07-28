@@ -9,9 +9,17 @@ abstract interface class BudgetRepository {
 
   /// 新增一条预算；如果 `categoryId` 已经有预算，改成更新那条已有记录的
   /// 额度而不是重复插入(每个分类最多一条预算)。
-  Future<Budget> createBudget({required String categoryId, required double amountLimit});
+  Future<Budget> createBudget({
+    required String categoryId,
+    required double amountLimit,
+    required String currencyCode,
+  });
 
-  Future<void> updateBudget(String budgetId, double amountLimit);
+  Future<void> updateBudget(
+    String budgetId,
+    double amountLimit,
+    String currencyCode,
+  );
 
   Future<void> deleteBudget(String budgetId);
 }

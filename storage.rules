@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isHouseholdMember(householdId) {
+      return signedIn() &&
+        firestore.exists(
+          /databases/(default)/documents/households/$(householdId)/members/$(request.auth.uid)
+        );
+    }
+
+    function validAttachmentWrite() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 20 * 1024 * 1024 &&
+        (
+          request.resource.contentType.matches('image/.*') ||
+          request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    function validUserAttachmentBinding(uid, attachmentId, mutationId) {
+      let metadata = request.resource.metadata;
+      let transactionDocumentId =
+        'transaction__' + metadata.transactionId;
+      let transactionPath =
+        /databases/(default)/documents/users/$(uid)/entities/$(transactionDocumentId);
+      return metadata.scopeType == 'user' &&
+        metadata.scopeId == uid &&
+        metadata.attachmentId == attachmentId &&
+        metadata.mutationId == mutationId &&
+        metadata.transactionId is string &&
+        firestore.exists(transactionPath) &&
+        firestore.get(transactionPath).data.entityType == 'transaction' &&
+        firestore.get(transactionPath).data.deleted == false;
+    }
+
+    function validHouseholdAttachmentBinding(
+      householdId,
+      attachmentId,
+      mutationId
+    ) {
+      let metadata = request.resource.metadata;
+      let transactionDocumentId =
+        'transaction__' + metadata.transactionId;
+      let transactionPath =
+        /databases/(default)/documents/households/$(householdId)/entities/$(transactionDocumentId);
+      return metadata.scopeType == 'household' &&
+        metadata.scopeId == householdId &&
+        metadata.attachmentId == attachmentId &&
+        metadata.mutationId == mutationId &&
+        metadata.transactionId is string &&
+        firestore.exists(transactionPath) &&
+        firestore.get(transactionPath).data.entityType == 'transaction' &&
+        firestore.get(transactionPath).data.deleted == false;
+    }
+
+    match /users/{uid}/attachments/{attachmentId}/{mutationId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() &&
+        request.auth.uid == uid &&
+        (
+          request.resource == null ||
+          (validAttachmentWrite() &&
+            request.resource.metadata.transactionId is string &&
+            validUserAttachmentBinding(uid, attachmentId, mutationId))
+        );
+    }
+
+    match /households/{householdId}/attachments/{attachmentId}/{mutationId} {
+      allow read: if isHouseholdMember(householdId);
+      allow write: if isHouseholdMember(householdId) &&
+        (
+          request.resource == null ||
+          (validAttachmentWrite() &&
+            request.resource.metadata.transactionId is string &&
+            validHouseholdAttachmentBinding(
+              householdId,
+              attachmentId,
+              mutationId
+            ))
+        );
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -42,7 +42,7 @@ final class AuthControllerProvider
   AuthController create() => AuthController();
 }
 
-String _$authControllerHash() => r'd2c835ce24270f3b28f1fe1b70bde4c2ea2dd91b';
+String _$authControllerHash() => r'bec1ab068a04afd0c81a19647653a7c8bbbcfea8';
 
 /// 登录状态与各渠道登录动作的 UI 侧编排层。所有实际逻辑都在注入的
 /// [AuthRepository] 里（通过 get_it 解析），这一层只负责把结果塞进

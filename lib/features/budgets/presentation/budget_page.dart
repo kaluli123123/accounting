@@ -26,15 +26,19 @@ class BudgetPage extends ConsumerWidget {
     if (category == null) return;
     if (!context.mounted) return;
 
-    final amount = await _promptAmount(
+    final input = await _promptBudgetInput(
       context,
       title: l10n.budgetAddDialogTitle,
     );
-    if (amount == null) return;
+    if (input == null) return;
 
     await ref
         .read(budgetListProvider.notifier)
-        .createBudget(categoryId: category.id, amountLimit: amount);
+        .createBudget(
+          categoryId: category.id,
+          amountLimit: input.amount,
+          currencyCode: input.currencyCode,
+        );
   }
 
   Future<void> _handleEditBudget(
@@ -43,15 +47,16 @@ class BudgetPage extends ConsumerWidget {
     BudgetWithSpent item,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final amount = await _promptAmount(
+    final input = await _promptBudgetInput(
       context,
       title: l10n.budgetEditDialogTitle,
       initialValue: item.budget.amountLimit,
+      initialCurrencyCode: item.budget.currencyCode,
     );
-    if (amount == null) return;
+    if (input == null) return;
     await ref
         .read(budgetListProvider.notifier)
-        .updateBudget(item.budget.id, amount);
+        .updateBudget(item.budget.id, input.amount, input.currencyCode);
   }
 
   Future<void> _handleDeleteBudget(
@@ -83,15 +88,19 @@ class BudgetPage extends ConsumerWidget {
     await ref.read(budgetListProvider.notifier).deleteBudget(item.budget.id);
   }
 
-  Future<double?> _promptAmount(
+  Future<_BudgetInput?> _promptBudgetInput(
     BuildContext context, {
     required String title,
     double? initialValue,
+    String initialCurrencyCode = 'CNY',
   }) {
-    return showDialog<double>(
+    return showDialog<_BudgetInput>(
       context: context,
-      builder: (dialogContext) =>
-          _AmountInputDialog(title: title, initialValue: initialValue),
+      builder: (dialogContext) => _BudgetInputDialog(
+        title: title,
+        initialValue: initialValue,
+        initialCurrencyCode: initialCurrencyCode,
+      ),
     );
   }
 
@@ -352,18 +361,19 @@ class _BudgetCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    InkWell(
-                      onTap: onEdit,
-                      child: Icon(
+                    IconButton(
+                      onPressed: onEdit,
+                      tooltip: l10n.budgetEditTooltip,
+                      icon: Icon(
                         Icons.edit_outlined,
                         size: 18.sp,
                         color: AppColors.muted,
                       ),
                     ),
-                    SizedBox(width: 10.w),
-                    InkWell(
-                      onTap: onDelete,
-                      child: Icon(
+                    IconButton(
+                      onPressed: onDelete,
+                      tooltip: l10n.budgetDeleteTooltip,
+                      icon: Icon(
                         Icons.delete_outline,
                         size: 18.sp,
                         color: AppColors.muted,
@@ -376,8 +386,16 @@ class _BudgetCard extends StatelessWidget {
             SizedBox(height: 8.h),
             Text(
               l10n.budgetSpentOfLimit(
-                item.spentAmount.toStringAsFixed(2),
-                item.budget.amountLimit.toStringAsFixed(2),
+                _formatMoney(
+                  context,
+                  item.budget.currencyCode,
+                  item.spentAmount,
+                ),
+                _formatMoney(
+                  context,
+                  item.budget.currencyCode,
+                  item.budget.amountLimit,
+                ),
               ),
               style: TextStyle(fontSize: 14.sp),
             ),
@@ -398,24 +416,48 @@ class _BudgetCard extends StatelessWidget {
       ),
     );
   }
+
+  String _formatMoney(
+    BuildContext context,
+    String currencyCode,
+    double amount,
+  ) {
+    return NumberFormat.simpleCurrency(
+      name: currencyCode,
+      locale: Localizations.localeOf(context).toLanguageTag(),
+    ).format(amount);
+  }
 }
 
-class _AmountInputDialog extends StatefulWidget {
-  const _AmountInputDialog({required this.title, this.initialValue});
+class _BudgetInput {
+  const _BudgetInput({required this.amount, required this.currencyCode});
+
+  final double amount;
+  final String currencyCode;
+}
+
+class _BudgetInputDialog extends StatefulWidget {
+  const _BudgetInputDialog({
+    required this.title,
+    required this.initialCurrencyCode,
+    this.initialValue,
+  });
 
   final String title;
   final double? initialValue;
+  final String initialCurrencyCode;
 
   @override
-  State<_AmountInputDialog> createState() => _AmountInputDialogState();
+  State<_BudgetInputDialog> createState() => _BudgetInputDialogState();
 }
 
-class _AmountInputDialogState extends State<_AmountInputDialog> {
+class _BudgetInputDialogState extends State<_BudgetInputDialog> {
   late final _controller = TextEditingController(
     text: widget.initialValue == null
         ? ''
         : widget.initialValue!.toStringAsFixed(2),
   );
+  late String _currencyCode = widget.initialCurrencyCode;
 
   @override
   void dispose() {
@@ -432,7 +474,9 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
       ).showSnackBar(SnackBar(content: Text(l10n.budgetAmountInvalidError)));
       return;
     }
-    Navigator.of(context).pop(amount);
+    Navigator.of(
+      context,
+    ).pop(_BudgetInput(amount: amount, currencyCode: _currencyCode));
   }
 
   @override
@@ -440,12 +484,29 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(hintText: l10n.budgetAmountFieldHint),
-        onSubmitted: (_) => _submit(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(hintText: l10n.budgetAmountFieldHint),
+          ),
+          SizedBox(height: 12.h),
+          DropdownButtonFormField<String>(
+            initialValue: _currencyCode,
+            decoration: InputDecoration(
+              labelText: l10n.accountCurrencyFieldLabel,
+            ),
+            items: const ['CNY', 'USD', 'EUR', 'GBP']
+                .map((code) => DropdownMenuItem(value: code, child: Text(code)))
+                .toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => _currencyCode = value);
+            },
+          ),
+        ],
       ),
       actions: [
         TextButton(

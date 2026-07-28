@@ -16,15 +16,18 @@ abstract interface class AccountRepository {
     required String currencyCode,
     required double initialBalance,
     required AccountOwnerType ownerType,
+    String? ownerUid,
   });
 
-  /// 修改账户归属；交易可见性始终继承账户归属，不在交易上重复保存标记。
-  Future<void> setOwnerType(String accountId, AccountOwnerType ownerType);
+  /// 修改账户归属；无家庭 ID 的 `shared` 先留在本地，加入家庭后再认领。
+  Future<void> setOwnerType(
+    String accountId,
+    AccountOwnerType ownerType, {
+    String? ownerUid,
+  });
 
-  /// 按 `delta`(可正可负)调整账户余额，记账/转账联动余额变化时调用。
-  /// 不生成 `BalanceAdjustment` 审计记录，审计记录只在用户手动编辑余额
-  /// (见 `adjustBalance`，Task 5 新增)时才需要。
-  Future<void> applyBalanceDelta(String accountId, double delta);
+  /// 归档账户但不删除历史流水；归档后不会再出现在记账账户选择和账户列表中。
+  Future<void> archiveAccount(String accountId);
 
   /// 用户手动把账户余额改成 `newBalance`：在同一个事务里更新账户余额并
   /// 插入一条 `BalanceAdjustment` 审计记录，`deltaAmount` 由新旧余额算出。
@@ -32,6 +35,7 @@ abstract interface class AccountRepository {
     required String accountId,
     required double newBalance,
     required String operatorLabel,
+    String? operatorUid,
     String? note,
   });
 

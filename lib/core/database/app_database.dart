@@ -18,6 +18,7 @@ class Accounts extends Table {
   RealColumn get balance => real()();
   TextColumn get ownerType => text()();
   TextColumn get ownerUid => text().nullable()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -53,6 +54,7 @@ class Subcategories extends Table {
 class TransactionsTable extends Table {
   TextColumn get id => text()();
   TextColumn get type => text()();
+  TextColumn get status => text().withDefault(const Constant('settled'))();
   RealColumn get amount => real()();
   TextColumn get currencyCode => text()();
   TextColumn get categoryId =>
@@ -72,6 +74,23 @@ class TransactionsTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// 交易附件以二进制随本地数据库保存，和交易生命周期一致；OCR 只读取附件
+/// 生成表单预填，不能绕过用户确认直接写入交易。
+@DataClassName('TransactionAttachmentRow')
+class TransactionAttachments extends Table {
+  TextColumn get id => text()();
+  TextColumn get transactionId =>
+      text().references(TransactionsTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get fileName => text()();
+  TextColumn get mimeType => text()();
+  BlobColumn get bytes => blob()();
+  TextColumn get ocrCandidateJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// 预算表：按一级分类设置月度额度，每个分类最多一条(已花费不冗余存储，
 /// 由 `TransactionsTable` 实时查询计算)。
 @DataClassName('BudgetRow')
@@ -79,6 +98,7 @@ class Budgets extends Table {
   TextColumn get id => text()();
   TextColumn get categoryId => text().references(CategoriesTable, #id)();
   RealColumn get amountLimit => real()();
+  TextColumn get currencyCode => text().withDefault(const Constant('CNY'))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -91,8 +111,8 @@ class Budgets extends Table {
 }
 
 /// 余额调整审计表：每次直接编辑账户余额都要落一条，满足 CLAUDE.md
-/// "余额不是自由字段"的硬性规则。`operatorLabel` 取自 `AuthSession.label`
-/// (展示用标签)，当前单用户本地场景不引入 uid 字段。
+/// "余额不是自由字段"的硬性规则。`operatorLabel` 用于本地化展示，
+/// `operatorUid` 在 Firebase 身份可用时保存稳定操作者标识。
 @DataClassName('BalanceAdjustmentRow')
 class BalanceAdjustments extends Table {
   TextColumn get id => text()();
@@ -100,7 +120,9 @@ class BalanceAdjustments extends Table {
   RealColumn get previousBalance => real()();
   RealColumn get newBalance => real()();
   RealColumn get deltaAmount => real()();
+  TextColumn get currencyCode => text().withDefault(const Constant('CNY'))();
   TextColumn get operatorLabel => text()();
+  TextColumn get operatorUid => text().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get adjustedAt => dateTime()();
 
@@ -155,30 +177,136 @@ class CashFlowRules extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// 每个业务实体最后确认的远端 revision；remote apply 与确认上传都在同一
+/// Drift 事务内更新，避免同一远端变更重复影响余额。
+@DataClassName('SyncMetadataRow')
+class SyncMetadata extends Table {
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text()();
+  TextColumn get scopeType => text()();
+  TextColumn get scopeId => text().nullable()();
+  IntColumn get revision => integer().withDefault(const Constant(0))();
+  DateTimeColumn get remoteUpdatedAt => dateTime().nullable()();
+  DateTimeColumn get lastSyncedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {entityType, entityId, scopeType};
+}
+
+/// 本地业务事务提交时同步追加的持久化 outbox；Firebase 不可用或离线时
+/// 记录继续保留，后续身份升级/网络恢复后再重放。
+@DataClassName('SyncOutboxRow')
+class SyncOutbox extends Table {
+  TextColumn get id => text()();
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text()();
+  TextColumn get operation => text()();
+  TextColumn get scopeType => text()();
+  TextColumn get scopeId => text().nullable()();
+  IntColumn get baseRevision => integer().withDefault(const Constant(0))();
+  TextColumn get payloadJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  IntColumn get attemptCount => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get nextAttemptAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// revision 不匹配时同时保存本地与远端 payload，必须由用户明确选择后
+/// 才能生成下一次写入，禁止 last-write-wins 静默覆盖财务历史。
+@DataClassName('SyncConflictRow')
+class SyncConflicts extends Table {
+  TextColumn get id => text()();
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text()();
+  TextColumn get scopeType => text()();
+  TextColumn get scopeId => text().nullable()();
+  TextColumn get localOperation =>
+      text().withDefault(const Constant('upsert'))();
+  TextColumn get localPayloadJson => text().nullable()();
+  TextColumn get remotePayloadJson => text().nullable()();
+  IntColumn get localRevision => integer()();
+  IntColumn get remoteRevision => integer()();
+  DateTimeColumn get detectedAt => dateTime()();
+  TextColumn get resolution => text().nullable()();
+  DateTimeColumn get resolvedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Accounts,
     CategoriesTable,
     Subcategories,
     TransactionsTable,
+    TransactionAttachments,
     Budgets,
     BalanceAdjustments,
     TransactionTemplates,
     CashFlowRules,
+    SyncMetadata,
+    SyncOutbox,
+    SyncConflicts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
         await migrator.createTable(transactionTemplates);
         await migrator.createTable(cashFlowRules);
+      }
+      if (from < 3) {
+        await migrator.addColumn(accounts, accounts.archivedAt);
+      }
+      if (from < 4) {
+        await migrator.addColumn(budgets, budgets.currencyCode);
+      }
+      if (from < 5) {
+        await migrator.addColumn(
+          balanceAdjustments,
+          balanceAdjustments.currencyCode,
+        );
+      }
+      if (from < 6) {
+        await migrator.createTable(transactionAttachments);
+      }
+      if (from < 7) {
+        await migrator.addColumn(transactionsTable, transactionsTable.status);
+        await migrator.addColumn(
+          transactionAttachments,
+          transactionAttachments.ocrCandidateJson,
+        );
+      }
+      if (from < 8) {
+        await migrator.addColumn(
+          balanceAdjustments,
+          balanceAdjustments.operatorUid,
+        );
+      }
+      if (from < 9) {
+        await migrator.createTable(syncMetadata);
+      }
+      if (from < 10) {
+        await migrator.createTable(syncOutbox);
+      }
+      if (from < 11) {
+        await migrator.createTable(syncConflicts);
+      } else if (from < 12) {
+        await migrator.addColumn(syncConflicts, syncConflicts.localOperation);
       }
     },
   );

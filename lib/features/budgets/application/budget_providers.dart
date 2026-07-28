@@ -48,7 +48,12 @@ class BudgetList extends _$BudgetList {
       if (budgets == null || transactions == null) return;
       final result = budgets.map((budget) {
         final spent = transactions
-            .where((t) => t.type == TransactionType.expense && t.categoryId == budget.categoryId)
+            .where(
+              (t) =>
+                  t.type == TransactionType.expense &&
+                  t.categoryId == budget.categoryId &&
+                  t.currencyCode == budget.currencyCode,
+            )
             .fold(0.0, (sum, t) => sum + t.amount);
         return BudgetWithSpent(budget: budget, spentAmount: spent);
       }).toList();
@@ -61,10 +66,12 @@ class BudgetList extends _$BudgetList {
           latestBudgets = budgets;
           emit();
         });
-        transactionSub = transactionRepository.watchByDateRange(monthStart, monthEnd).listen((txns) {
-          latestTransactions = txns;
-          emit();
-        });
+        transactionSub = transactionRepository
+            .watchByDateRange(monthStart, monthEnd)
+            .listen((txns) {
+              latestTransactions = txns;
+              emit();
+            });
       },
       onCancel: () async {
         await budgetSub?.cancel();
@@ -75,12 +82,24 @@ class BudgetList extends _$BudgetList {
     return controller.stream;
   }
 
-  Future<void> createBudget({required String categoryId, required double amountLimit}) async {
-    await _repository.createBudget(categoryId: categoryId, amountLimit: amountLimit);
+  Future<void> createBudget({
+    required String categoryId,
+    required double amountLimit,
+    required String currencyCode,
+  }) async {
+    await _repository.createBudget(
+      categoryId: categoryId,
+      amountLimit: amountLimit,
+      currencyCode: currencyCode,
+    );
   }
 
-  Future<void> updateBudget(String budgetId, double amountLimit) async {
-    await _repository.updateBudget(budgetId, amountLimit);
+  Future<void> updateBudget(
+    String budgetId,
+    double amountLimit,
+    String currencyCode,
+  ) async {
+    await _repository.updateBudget(budgetId, amountLimit, currencyCode);
   }
 
   Future<void> deleteBudget(String budgetId) async {

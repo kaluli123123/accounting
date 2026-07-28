@@ -18,6 +18,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryDialogAdd => 'Add';
 
   @override
+  String get categoryDialogSave => 'Save';
+
+  @override
+  String get categoryRenameAction => 'Rename';
+
+  @override
+  String get categoryRenameLevel1Title => 'Rename category';
+
+  @override
+  String get categoryRenameLevel2Title => 'Rename subcategory';
+
+  @override
   String get categoryDialogDelete => 'Delete';
 
   @override
@@ -39,6 +51,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String categoryDeleteLevel1Message(String name) {
     return 'Delete \"$name\"? Its subcategories will be deleted too.';
   }
+
+  @override
+  String get categoryDeleteInUseMessage =>
+      'This category is still used by transactions, budgets, templates, or cash-flow rules. Rename it or update those records first.';
 
   @override
   String get categoryDeleteLevel2Title => 'Delete subcategory';
@@ -69,6 +85,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String categoryRenamedLevel1Snackbar(String name) {
+    return 'Renamed category to \"$name\"';
+  }
+
+  @override
+  String categoryRenamedLevel2Snackbar(String name) {
+    return 'Renamed subcategory to \"$name\"';
+  }
+
+  @override
   String get categoryEmptyStateMessage =>
       'No categories yet. Tap \"+ Category\" above to create one.';
 
@@ -87,6 +113,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenshotSuggestionAttachedLabel => 'Screenshot attached';
+
+  @override
+  String get entryAttachmentAddLabel => 'Add receipt';
+
+  @override
+  String get entryAttachmentRemoveTooltip => 'Remove receipt';
+
+  @override
+  String get entryAttachmentFileTypeLabel => 'Image or PDF';
+
+  @override
+  String get entryAttachmentTooLarge => 'An attachment cannot exceed 20 MB';
+
+  @override
+  String get entryOcrActionTooltip => 'Recognize and prefill';
+
+  @override
+  String get entryOcrPrefilledMessage =>
+      'Recognition results were prefilled. Review every field before saving.';
+
+  @override
+  String get entryOcrFailedMessage =>
+      'This receipt could not be recognized. Check Firebase setup or choose a clearer file.';
+
+  @override
+  String entryOcrLowConfidenceMessage(String fields) {
+    return 'Review these low-confidence fields carefully: $fields';
+  }
+
+  @override
+  String get entryOcrFieldAmount => 'amount';
+
+  @override
+  String get entryOcrFieldCurrency => 'currency';
+
+  @override
+  String get entryOcrFieldMerchant => 'merchant';
+
+  @override
+  String get entryOcrFieldDate => 'date';
+
+  @override
+  String get entryOcrFieldCategory => 'category';
+
+  @override
+  String get entryStatusFieldLabel => 'Transaction status';
+
+  @override
+  String get entryStatusSettledLabel => 'Settled';
+
+  @override
+  String get entryStatusPendingLabel => 'Pending';
+
+  @override
+  String get entryStatusSettledDescription =>
+      'Settled and included in balances, budgets, and reports';
+
+  @override
+  String get entryStatusPendingDescription =>
+      'Pending only; excluded from balances and totals until settled';
 
   @override
   String get screenshotDetectionSettingTitle => 'Auto-detect screenshots';
@@ -119,6 +205,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountInitialBalanceFieldHint =>
       'Initial balance (optional, default 0)';
+
+  @override
+  String get accountCurrencyFieldLabel => 'Currency';
 
   @override
   String get accountInitialBalanceInvalidError => 'Please enter a valid amount';
@@ -156,12 +245,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountNewBalanceFieldHint => 'New balance';
 
   @override
+  String get accountBalanceNoteFieldHint => 'Reason for adjustment (optional)';
+
+  @override
   String accountBalanceUpdatedSnackbar(String name, String balance) {
-    return '$name balance updated to ¥$balance';
+    return '$name balance updated to $balance';
   }
 
   @override
   String get accountUnknownOperatorLabel => 'Unknown user';
+
+  @override
+  String get accountActionsTooltip => 'Account actions';
+
+  @override
+  String get accountChangeOwnershipAction => 'Change ownership';
+
+  @override
+  String get accountAdjustBalanceAction => 'Edit balance';
+
+  @override
+  String get accountArchiveAction => 'Archive account';
+
+  @override
+  String get accountArchiveConfirmTitle => 'Archive account';
+
+  @override
+  String accountArchiveConfirmMessage(String name) {
+    return 'After archiving \"$name\", it will no longer appear in entry forms or the account list. Historical transactions remain available.';
+  }
+
+  @override
+  String accountArchivedSnackbar(String name) {
+    return 'Archived account \"$name\"';
+  }
 
   @override
   String get balanceAdjustmentHistoryPageTitle => 'Balance history';
@@ -173,6 +290,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String balanceAdjustmentHistoryLoadErrorMessage(String error) {
     return 'Failed to load: $error';
+  }
+
+  @override
+  String balanceAdjustmentNoteLine(String note) {
+    return 'Note: $note';
   }
 
   @override
@@ -252,8 +374,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetSpentOfLimit(String spent, String limit) {
-    return '¥ $spent / $limit';
+    return '$spent / $limit';
   }
+
+  @override
+  String get budgetEditTooltip => 'Edit budget';
+
+  @override
+  String get budgetDeleteTooltip => 'Delete budget';
 
   @override
   String get homeEmptyTransactionsMessage => 'No transactions in this period';
@@ -429,6 +557,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String csvIssueInvalidType(String value) {
     return 'Invalid transaction type: $value';
+  }
+
+  @override
+  String csvIssueInvalidStatus(String value) {
+    return 'Invalid transaction status: $value';
   }
 
   @override
@@ -635,7 +768,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familySharedLedgerDescription =>
-      'The shared ledger is isolated by account ownership. Transactions from shared accounts appear here. Member invitations and cross-device sync will be enabled after Firebase is configured.';
+      'The shared ledger is isolated by account ownership. Personal accounts and their transactions are never shown to household members; shared accounts are maintained by the active household.';
 
   @override
   String get familyManageAccountsButton => 'Manage account ownership';
@@ -903,6 +1036,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginProviderWeChat => 'WeChat';
 
   @override
+  String get loginWeChatUnavailableMessage =>
+      'WeChat is not configured, SDK registration failed, or WeChat is not installed. Your local ledger was not affected.';
+
+  @override
   String get loginOfflineButton => 'Use offline';
 
   @override
@@ -964,6 +1101,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String reportsCurrencySectionTitle(String currency) {
+    return '$currency summary';
+  }
+
+  @override
+  String reportsCurrencyBalanceChangeSummary(
+    String currency,
+    String transactions,
+    String adjustments,
+  ) {
+    return '$currency: transactions this month $transactions · manual adjustments $adjustments';
+  }
+
+  @override
+  String get reportsNoBalanceChangeMessage =>
+      'No transactions or balance adjustments this month';
+
+  @override
   String get settingsSignedOutLabel => 'Signed out';
 
   @override
@@ -1017,6 +1172,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDataPrivacySection => 'Data and privacy';
 
   @override
+  String get settingsCloudSyncTitle => 'Cloud sync';
+
+  @override
+  String get settingsSyncStatusLoading => 'Reading local sync status';
+
+  @override
+  String settingsSyncStatusWithPending(String status, int count) {
+    return '$status · $count items pending';
+  }
+
+  @override
+  String get settingsCloudIdentityTitle =>
+      'Cross-device and household collaboration';
+
+  @override
+  String get settingsCloudIdentitySubtitle =>
+      'Enable an anonymous cloud identity for this local ledger';
+
+  @override
+  String get settingsCloudIdentityUnavailableSubtitle =>
+      'Firebase is not configured. Local features are unaffected.';
+
+  @override
+  String get settingsCloudIdentityEnabledMessage =>
+      'Cloud identity enabled. Existing local changes will upload during sync.';
+
+  @override
+  String get settingsCloudIdentityFailedMessage =>
+      'Cloud identity setup failed. Your local ledger was not affected.';
+
+  @override
   String get settingsUsageSection => 'Ways to use';
 
   @override
@@ -1037,11 +1223,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Firebase AI is not configured and will never auto-save a transaction';
 
   @override
+  String get settingsOcrAvailableSubtitle =>
+      'Images and PDFs can prefill the form, with manual confirmation required';
+
+  @override
   String get settingsRequiresFirebaseLabel => 'Setup required';
 
   @override
   String get settingsOcrConfigurationMessage =>
       'The Firebase project is not configured. When OCR is enabled, it will only prefill the form; you must review and save it manually.';
+
+  @override
+  String get settingsOcrAvailableMessage =>
+      'Add an image or PDF in the entry form, then tap Recognize to prefill structured fields. Results are never auto-saved, and low-confidence fields are highlighted for review.';
 
   @override
   String get settingsBankSyncTitle => 'Bank account sync';
@@ -1108,11 +1302,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entrySavedSnackbar => 'Entry saved';
 
   @override
+  String get entryUpdatedSnackbar => 'Entry updated';
+
+  @override
+  String entrySaveFailedMessage(String error) {
+    return 'Save failed: $error';
+  }
+
+  @override
+  String get entryTransferScopeMismatchMessage =>
+      'Personal and shared accounts cannot transfer directly because that could expose private account data during family sync.';
+
+  @override
   String get entryAccountCurrencyMismatchError =>
       'Selected accounts must use the same currency and match the transaction';
 
   @override
   String get entrySheetTitle => 'Add entry';
+
+  @override
+  String get entryEditSheetTitle => 'Edit entry';
 
   @override
   String get entryCategoryFieldLabel => 'Category';
@@ -1166,6 +1375,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeNoAccountsBalanceMessage => 'No account balances yet';
+
+  @override
+  String get transactionActionsTooltip => 'Transaction actions';
+
+  @override
+  String get transactionEditAction => 'Edit';
+
+  @override
+  String get transactionDeleteAction => 'Delete';
+
+  @override
+  String get transactionDeleteConfirmTitle => 'Delete transaction';
+
+  @override
+  String get transactionDeleteConfirmMessage =>
+      'This will also restore the affected account balances. Continue?';
+
+  @override
+  String get transactionDeletedSnackbar =>
+      'Transaction deleted and account balances restored';
+
+  @override
+  String transactionDeleteFailedMessage(String error) {
+    return 'Delete failed: $error';
+  }
 
   @override
   String get seedAccountCash => 'Cash wallet';
@@ -1301,6 +1535,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign-in did not complete. Check the network or Firebase configuration and try again.';
 
   @override
+  String get loginFirebaseUnavailableMessage =>
+      'Firebase is not configured, so cloud sign-in is unavailable. You can continue offline.';
+
+  @override
+  String get loginAccountConflictMessage =>
+      'This sign-in method belongs to another account. Your local ledger was not overwritten; resolve the account merge first.';
+
+  @override
   String get accountLocalOperatorLabel => 'Local user';
 
   @override
@@ -1317,8 +1559,281 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get structuredBackupDescription =>
-      'The complete backup includes accounts, categories, transactions, budgets, balance audits, templates, and cash-flow plans in a stable JSON format for migration.';
+      'The complete backup includes accounts, categories, transactions, attachments, budgets, balance audits, templates, and cash-flow plans in a stable JSON format for migration and restore.';
 
   @override
   String get structuredBackupButton => 'Export complete structured backup';
+
+  @override
+  String get structuredBackupSelectRestoreButton =>
+      'Choose JSON backup to restore';
+
+  @override
+  String get structuredBackupFileTypeLabel => 'Accounting structured backup';
+
+  @override
+  String get structuredBackupInvalidMessage =>
+      'This file is not a valid or supported accounting backup';
+
+  @override
+  String structuredBackupPreviewSummary(
+    int accounts,
+    int transactions,
+    int attachments,
+    int budgets,
+    int adjustments,
+  ) {
+    return 'Validated: $accounts accounts, $transactions transactions, $attachments attachments, $budgets budgets, and $adjustments balance audits';
+  }
+
+  @override
+  String get structuredBackupRestoreButton => 'Restore this backup';
+
+  @override
+  String get structuredBackupRestoreConfirmTitle => 'Replace all local data';
+
+  @override
+  String get structuredBackupRestoreConfirmMessage =>
+      'Restoring deletes the current local ledger and replaces it with the selected backup. This cannot be undone directly. Confirm that the current data is backed up elsewhere first.';
+
+  @override
+  String get structuredBackupRestoreConfirmButton => 'Replace data';
+
+  @override
+  String get structuredBackupRestoreSuccess => 'Structured backup restored';
+
+  @override
+  String get weChatFileShareButton => 'Send file to WeChat';
+
+  @override
+  String get weChatFileShareUnavailableMessage =>
+      'WeChat is not configured, SDK registration failed, or WeChat is not installed. Use system sharing instead.';
+
+  @override
+  String get weChatFileShareLaunchFailedMessage =>
+      'WeChat did not accept the file share request. Use system sharing instead.';
+
+  @override
+  String get syncStatusTitle => 'Cloud sync';
+
+  @override
+  String get syncNowButton => 'Sync now';
+
+  @override
+  String get syncRetryButton => 'Retry failed items';
+
+  @override
+  String get syncStatusUnavailable =>
+      'Cloud is not configured. Local features remain available.';
+
+  @override
+  String get syncStatusLocalOnly =>
+      'This ledger is local only. Cloud identity is not enabled.';
+
+  @override
+  String get syncStatusOffline =>
+      'Network unavailable. Changes are queued locally.';
+
+  @override
+  String get syncStatusQueued =>
+      'Changes are saved locally and waiting to upload.';
+
+  @override
+  String get syncStatusIdle => 'Sync complete';
+
+  @override
+  String get syncStatusSyncing => 'Syncing';
+
+  @override
+  String get syncStatusConflict => 'Version conflicts need your confirmation';
+
+  @override
+  String get syncStatusError =>
+      'Sync failed. Your data remains stored locally.';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count items pending';
+  }
+
+  @override
+  String syncConflictCount(int count) {
+    return '$count conflicts';
+  }
+
+  @override
+  String get syncLastErrorGeneric =>
+      'The latest sync attempt failed. Your data remains stored locally.';
+
+  @override
+  String get syncConflictsTitle => 'Pending conflicts';
+
+  @override
+  String get syncNoConflicts => 'There are no pending conflicts';
+
+  @override
+  String syncConflictEntity(String type, String id) {
+    return '$type · $id';
+  }
+
+  @override
+  String get syncKeepLocalButton => 'Keep local version';
+
+  @override
+  String get syncUseRemoteButton => 'Use cloud version';
+
+  @override
+  String get syncEntityAccount => 'Account';
+
+  @override
+  String get syncEntityCategory => 'Category';
+
+  @override
+  String get syncEntitySubcategory => 'Subcategory';
+
+  @override
+  String get syncEntityTransaction => 'Transaction';
+
+  @override
+  String get syncEntityAttachment => 'Attachment';
+
+  @override
+  String get syncEntityBudget => 'Budget';
+
+  @override
+  String get syncEntityBalanceAdjustment => 'Balance audit';
+
+  @override
+  String get syncEntityTransactionTemplate => 'Transaction template';
+
+  @override
+  String get syncEntityCashFlowRule => 'Cash-flow rule';
+
+  @override
+  String get syncEntityFullLedger => 'Complete ledger';
+
+  @override
+  String get syncActionFailedGeneric =>
+      'The sync action failed. Please try again.';
+
+  @override
+  String get accountSharedOfflineMessage =>
+      'Without a cloud household, shared accounts stay on this device. They sync to members only after you create or join a household.';
+
+  @override
+  String get familyCloudCollaborationTitle => 'Household cloud collaboration';
+
+  @override
+  String get familyFirebaseUnavailableMessage =>
+      'Firebase is not configured, so invitations and member sync are unavailable. Local personal accounting, shared accounts, and import/export remain available.';
+
+  @override
+  String get familyCloudIdentityRequiredMessage =>
+      'Enable a cloud identity before creating or joining a household. Your existing local ledger will not be overwritten.';
+
+  @override
+  String get familyEnableCloudIdentityAction => 'Enable cloud identity';
+
+  @override
+  String get familyUnknownErrorMessage =>
+      'The household action did not complete. Try again later.';
+
+  @override
+  String get familyInviteInvalidMessage =>
+      'The invitation code is invalid or does not exist';
+
+  @override
+  String get familyInviteExpiredMessage => 'The invitation code has expired';
+
+  @override
+  String get familyInviteUsedMessage =>
+      'The invitation code has already been used';
+
+  @override
+  String get familyInviteRevokedMessage => 'The invitation code was revoked';
+
+  @override
+  String get familyPermissionDeniedMessage =>
+      'Your household role cannot perform this action';
+
+  @override
+  String get familyAlreadyJoinedMessage =>
+      'This account already belongs to a household';
+
+  @override
+  String get familyNotFoundMessage =>
+      'The household or member record does not exist';
+
+  @override
+  String get familyNoHouseholdTitle => 'No household yet';
+
+  @override
+  String get familyNoHouseholdMessage =>
+      'Create a household as its owner, or use a one-time invitation code to join an existing household.';
+
+  @override
+  String get familyCreateAction => 'Create household';
+
+  @override
+  String get familyJoinAction => 'Join household';
+
+  @override
+  String get familyCreateDialogTitle => 'Create a household';
+
+  @override
+  String get familyHouseholdNameFieldLabel => 'Household name';
+
+  @override
+  String familyCreatedSnackbar(String name) {
+    return '\"$name\" created';
+  }
+
+  @override
+  String get familyJoinDialogTitle => 'Join with an invitation';
+
+  @override
+  String get familyInviteCodeFieldLabel => 'One-time invitation code';
+
+  @override
+  String familyJoinedSnackbar(String name) {
+    return 'Joined \"$name\"';
+  }
+
+  @override
+  String familyMemberCount(int count) {
+    return '$count members';
+  }
+
+  @override
+  String get familyMembersTitle => 'Household members';
+
+  @override
+  String get familyRoleOwner => 'Owner';
+
+  @override
+  String get familyRoleMember => 'Member';
+
+  @override
+  String get familyCreateInviteAction => 'Create one-time invitation';
+
+  @override
+  String get familyInviteCreatedTitle => 'Invitation created';
+
+  @override
+  String get familyInviteCreatedDescription =>
+      'Send this code to one household member. It can only be used successfully once.';
+
+  @override
+  String familyInviteExpiresAt(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get familyRevokeInviteAction => 'Revoke now';
+
+  @override
+  String get familyInviteDoneAction => 'Done';
+
+  @override
+  String get familyInviteRevokedSnackbar => 'Invitation revoked';
 }

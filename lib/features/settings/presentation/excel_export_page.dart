@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/sharing/wechat_file_share_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/period_range.dart';
@@ -56,9 +57,7 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
 
   Future<void> _handleExport() async {
     final l10n = AppLocalizations.of(context)!;
-    if (!_includeTransactions &&
-        !_includeBudgets &&
-        !_includeBalanceAdjustments) {
+    if (!_hasSelectedContent) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.excelExportSelectAtLeastOneError)),
       );
@@ -67,29 +66,18 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
 
     setState(() => _exporting = true);
     try {
-      final period = PeriodRange.of(_range, customRange: _customRange);
-      final bytes = await ref
-          .read(excelExporterProvider)
-          .export(
-            start: period.start,
-            end: period.end,
-            includeTransactions: _includeTransactions,
-            includeBudgets: _includeBudgets,
-            includeBalanceAdjustments: _includeBalanceAdjustments,
-          );
-      final fileName =
-          'accounting_export_${_fmtDate(period.start)}_${_fmtDate(period.end)}.xlsx';
+      final export = await _createExport();
       await SharePlus.instance.share(
         ShareParams(
           files: [
             XFile.fromData(
-              Uint8List.fromList(bytes),
+              Uint8List.fromList(export.bytes),
               mimeType:
                   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-              name: fileName,
+              name: export.fileName,
             ),
           ],
-          fileNameOverrides: [fileName],
+          fileNameOverrides: [export.fileName],
         ),
       );
     } catch (e) {
@@ -100,6 +88,60 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  Future<void> _handleWeChatExport() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!_hasSelectedContent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.excelExportSelectAtLeastOneError)),
+      );
+      return;
+    }
+    setState(() => _exporting = true);
+    try {
+      final export = await _createExport();
+      await const WeChatFileShareService().share(
+        bytes: export.bytes,
+        fileName: export.fileName,
+      );
+    } on WeChatFileShareException catch (error) {
+      if (!mounted) return;
+      final message = error.reason == WeChatFileShareFailure.launchRejected
+          ? l10n.weChatFileShareLaunchFailedMessage
+          : l10n.weChatFileShareUnavailableMessage;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.excelExportFailedMessage('$error'))),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  bool get _hasSelectedContent =>
+      _includeTransactions || _includeBudgets || _includeBalanceAdjustments;
+
+  Future<({List<int> bytes, String fileName})> _createExport() async {
+    final period = PeriodRange.of(_range, customRange: _customRange);
+    final bytes = await ref
+        .read(excelExporterProvider)
+        .export(
+          start: period.start,
+          end: period.end,
+          includeTransactions: _includeTransactions,
+          includeBudgets: _includeBudgets,
+          includeBalanceAdjustments: _includeBalanceAdjustments,
+        );
+    return (
+      bytes: bytes,
+      fileName:
+          'accounting_export_${_fmtDate(period.start)}_${_fmtDate(period.end)}.xlsx',
+    );
   }
 
   @override
@@ -215,6 +257,15 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
                     ),
                   )
                 : Text(l10n.excelExportButtonLabel),
+          ),
+          SizedBox(height: 8.h),
+          OutlinedButton.icon(
+            onPressed: _exporting ? null : _handleWeChatExport,
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size(double.infinity, 48.h),
+            ),
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: Text(l10n.weChatFileShareButton),
           ),
         ],
       ),

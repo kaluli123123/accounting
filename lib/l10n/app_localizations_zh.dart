@@ -18,6 +18,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get categoryDialogAdd => '添加';
 
   @override
+  String get categoryDialogSave => '保存';
+
+  @override
+  String get categoryRenameAction => '重命名';
+
+  @override
+  String get categoryRenameLevel1Title => '重命名一级分类';
+
+  @override
+  String get categoryRenameLevel2Title => '重命名二级分类';
+
+  @override
   String get categoryDialogDelete => '删除';
 
   @override
@@ -39,6 +51,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String categoryDeleteLevel1Message(String name) {
     return '确定要删除「$name」吗？其下的二级分类也会一并删除。';
   }
+
+  @override
+  String get categoryDeleteInUseMessage => '该分类仍被交易、预算、模板或现金流规则使用，请先改名或调整相关数据';
 
   @override
   String get categoryDeleteLevel2Title => '删除二级分类';
@@ -69,6 +84,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String categoryRenamedLevel1Snackbar(String name) {
+    return '已将一级分类改名为「$name」';
+  }
+
+  @override
+  String categoryRenamedLevel2Snackbar(String name) {
+    return '已将二级分类改名为「$name」';
+  }
+
+  @override
   String get categoryEmptyStateMessage => '还没有分类，点击上方「+ 一级分类」创建第一个';
 
   @override
@@ -85,6 +110,62 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get screenshotSuggestionAttachedLabel => '已附截图';
+
+  @override
+  String get entryAttachmentAddLabel => '添加凭证';
+
+  @override
+  String get entryAttachmentRemoveTooltip => '移除凭证';
+
+  @override
+  String get entryAttachmentFileTypeLabel => '图片或 PDF';
+
+  @override
+  String get entryAttachmentTooLarge => '单个附件不能超过 20 MB';
+
+  @override
+  String get entryOcrActionTooltip => '识别并预填';
+
+  @override
+  String get entryOcrPrefilledMessage => '识别结果已预填，请逐项检查后再保存';
+
+  @override
+  String get entryOcrFailedMessage => '未能识别此凭证，请检查 Firebase 配置或换一份清晰文件';
+
+  @override
+  String entryOcrLowConfidenceMessage(String fields) {
+    return '以下字段可信度较低，请重点核对：$fields';
+  }
+
+  @override
+  String get entryOcrFieldAmount => '金额';
+
+  @override
+  String get entryOcrFieldCurrency => '币种';
+
+  @override
+  String get entryOcrFieldMerchant => '商家';
+
+  @override
+  String get entryOcrFieldDate => '日期';
+
+  @override
+  String get entryOcrFieldCategory => '分类';
+
+  @override
+  String get entryStatusFieldLabel => '交易状态';
+
+  @override
+  String get entryStatusSettledLabel => '已结算';
+
+  @override
+  String get entryStatusPendingLabel => '待处理';
+
+  @override
+  String get entryStatusSettledDescription => '已结算，会计入账户余额、预算和报表';
+
+  @override
+  String get entryStatusPendingDescription => '待处理，仅保留在流水中，结算前不影响余额和统计';
 
   @override
   String get screenshotDetectionSettingTitle => '自动检测截图';
@@ -115,6 +196,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountInitialBalanceFieldHint => '初始余额(可选，默认 0)';
+
+  @override
+  String get accountCurrencyFieldLabel => '币种';
 
   @override
   String get accountInitialBalanceInvalidError => '请输入有效的金额';
@@ -151,12 +235,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountNewBalanceFieldHint => '新余额';
 
   @override
+  String get accountBalanceNoteFieldHint => '调整原因（可选）';
+
+  @override
   String accountBalanceUpdatedSnackbar(String name, String balance) {
-    return '$name 余额已更新为 ¥$balance';
+    return '$name 余额已更新为 $balance';
   }
 
   @override
   String get accountUnknownOperatorLabel => '未知用户';
+
+  @override
+  String get accountActionsTooltip => '账户操作';
+
+  @override
+  String get accountChangeOwnershipAction => '修改归属';
+
+  @override
+  String get accountAdjustBalanceAction => '修改余额';
+
+  @override
+  String get accountArchiveAction => '归档账户';
+
+  @override
+  String get accountArchiveConfirmTitle => '归档账户';
+
+  @override
+  String accountArchiveConfirmMessage(String name) {
+    return '归档「$name」后，它不会再出现在记账和账户列表中，历史流水仍会保留。';
+  }
+
+  @override
+  String accountArchivedSnackbar(String name) {
+    return '已归档账户「$name」';
+  }
 
   @override
   String get balanceAdjustmentHistoryPageTitle => '余额调整记录';
@@ -167,6 +279,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String balanceAdjustmentHistoryLoadErrorMessage(String error) {
     return '加载失败：$error';
+  }
+
+  @override
+  String balanceAdjustmentNoteLine(String note) {
+    return '备注：$note';
   }
 
   @override
@@ -244,8 +361,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String budgetSpentOfLimit(String spent, String limit) {
-    return '¥ $spent / $limit';
+    return '$spent / $limit';
   }
+
+  @override
+  String get budgetEditTooltip => '编辑预算';
+
+  @override
+  String get budgetDeleteTooltip => '删除预算';
 
   @override
   String get homeEmptyTransactionsMessage => '这段时间还没有交易记录';
@@ -417,6 +540,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String csvIssueInvalidType(String value) {
     return '交易类型无效：$value';
+  }
+
+  @override
+  String csvIssueInvalidStatus(String value) {
+    return '交易状态无效：$value';
   }
 
   @override
@@ -615,7 +743,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get familySharedLedgerDescription =>
-      '共同账本按账户归属隔离。共同账户的流水会显示在这里；成员邀请与跨设备同步将在 Firebase 配置后启用。';
+      '共同账本按账户归属隔离。个人账户及其流水不会向家庭成员显示，共同账户由当前家庭成员协作维护。';
 
   @override
   String get familyManageAccountsButton => '管理账户归属';
@@ -873,6 +1001,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loginProviderWeChat => '微信';
 
   @override
+  String get loginWeChatUnavailableMessage =>
+      '微信尚未配置、SDK 注册失败或设备未安装微信，本地账本未受影响';
+
+  @override
   String get loginOfflineButton => '先离线使用';
 
   @override
@@ -933,6 +1065,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String reportsCurrencySectionTitle(String currency) {
+    return '$currency 统计';
+  }
+
+  @override
+  String reportsCurrencyBalanceChangeSummary(
+    String currency,
+    String transactions,
+    String adjustments,
+  ) {
+    return '$currency：本月交易变化 $transactions · 手动调整 $adjustments';
+  }
+
+  @override
+  String get reportsNoBalanceChangeMessage => '本月还没有交易或余额调整';
+
+  @override
   String get settingsSignedOutLabel => '未登录';
 
   @override
@@ -984,6 +1133,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDataPrivacySection => '数据与隐私';
 
   @override
+  String get settingsCloudSyncTitle => '云端同步';
+
+  @override
+  String get settingsSyncStatusLoading => '正在读取本地同步状态';
+
+  @override
+  String settingsSyncStatusWithPending(String status, int count) {
+    return '$status · $count 项待同步';
+  }
+
+  @override
+  String get settingsCloudIdentityTitle => '跨设备与家庭协作';
+
+  @override
+  String get settingsCloudIdentitySubtitle => '为当前本地账本启用匿名云端身份';
+
+  @override
+  String get settingsCloudIdentityUnavailableSubtitle =>
+      'Firebase 尚未配置，本地功能不受影响';
+
+  @override
+  String get settingsCloudIdentityEnabledMessage => '云端身份已启用，现有本地变更将在同步时上传';
+
+  @override
+  String get settingsCloudIdentityFailedMessage => '云端身份启用失败，本地账本未受影响';
+
+  @override
   String get settingsUsageSection => '使用方式';
 
   @override
@@ -1002,11 +1178,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsOcrUnavailableSubtitle => 'Firebase AI 尚未配置，不会自动写入交易';
 
   @override
+  String get settingsOcrAvailableSubtitle => '可识别图片/PDF并预填，保存前必须人工确认';
+
+  @override
   String get settingsRequiresFirebaseLabel => '需配置';
 
   @override
   String get settingsOcrConfigurationMessage =>
       'Firebase 项目尚未配置。OCR 启用后也只会预填表单，必须由您检查并手动保存。';
+
+  @override
+  String get settingsOcrAvailableMessage =>
+      '在记账表单添加图片或 PDF 后，点击识别按钮即可结构化预填。识别结果不会自动保存，低可信度字段会明确提示复核。';
 
   @override
   String get settingsBankSyncTitle => '银行账户同步';
@@ -1068,10 +1251,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get entrySavedSnackbar => '已保存这笔记账';
 
   @override
+  String get entryUpdatedSnackbar => '已更新这笔记账';
+
+  @override
+  String entrySaveFailedMessage(String error) {
+    return '保存失败：$error';
+  }
+
+  @override
+  String get entryTransferScopeMismatchMessage =>
+      '个人账户与共同账户不能直接互转，以免家庭同步泄漏私有账户信息';
+
+  @override
   String get entryAccountCurrencyMismatchError => '所选账户币种必须一致，且要与交易币种相同';
 
   @override
   String get entrySheetTitle => '记一笔';
+
+  @override
+  String get entryEditSheetTitle => '编辑记账';
 
   @override
   String get entryCategoryFieldLabel => '分类';
@@ -1125,6 +1323,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeNoAccountsBalanceMessage => '还没有账户余额';
+
+  @override
+  String get transactionActionsTooltip => '交易操作';
+
+  @override
+  String get transactionEditAction => '编辑';
+
+  @override
+  String get transactionDeleteAction => '删除';
+
+  @override
+  String get transactionDeleteConfirmTitle => '删除交易';
+
+  @override
+  String get transactionDeleteConfirmMessage => '删除后会同步恢复受影响账户的余额，确定继续吗？';
+
+  @override
+  String get transactionDeletedSnackbar => '交易已删除，账户余额已恢复';
+
+  @override
+  String transactionDeleteFailedMessage(String error) {
+    return '删除失败：$error';
+  }
 
   @override
   String get seedAccountCash => '现金钱包';
@@ -1259,6 +1480,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loginFailedGeneric => '登录未完成，请检查网络或 Firebase 配置后重试';
 
   @override
+  String get loginFirebaseUnavailableMessage =>
+      'Firebase 项目尚未配置，云端登录暂不可用；您仍可先离线使用';
+
+  @override
+  String get loginAccountConflictMessage => '该登录方式已属于另一个账号，本地账本未被覆盖；请先确认账号合并方式';
+
+  @override
   String get accountLocalOperatorLabel => '本地用户';
 
   @override
@@ -1275,8 +1503,263 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get structuredBackupDescription =>
-      '完整备份包含账户、分类、流水、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移。';
+      '完整备份包含账户、分类、流水、附件、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移和恢复。';
 
   @override
   String get structuredBackupButton => '导出完整结构化备份';
+
+  @override
+  String get structuredBackupSelectRestoreButton => '选择 JSON 备份恢复';
+
+  @override
+  String get structuredBackupFileTypeLabel => '记账结构化备份';
+
+  @override
+  String get structuredBackupInvalidMessage => '该文件不是有效或受支持的记账备份';
+
+  @override
+  String structuredBackupPreviewSummary(
+    int accounts,
+    int transactions,
+    int attachments,
+    int budgets,
+    int adjustments,
+  ) {
+    return '校验通过：$accounts 个账户、$transactions 笔交易、$attachments 个附件、$budgets 个预算、$adjustments 条余额审计';
+  }
+
+  @override
+  String get structuredBackupRestoreButton => '恢复此备份';
+
+  @override
+  String get structuredBackupRestoreConfirmTitle => '替换全部本地数据';
+
+  @override
+  String get structuredBackupRestoreConfirmMessage =>
+      '恢复会删除当前本地账本并替换成所选备份。该操作无法直接撤销，请先确认当前数据已经另行备份。';
+
+  @override
+  String get structuredBackupRestoreConfirmButton => '确认替换';
+
+  @override
+  String get structuredBackupRestoreSuccess => '结构化备份已恢复';
+
+  @override
+  String get weChatFileShareButton => '发送文件到微信';
+
+  @override
+  String get weChatFileShareUnavailableMessage =>
+      '微信尚未配置、SDK 注册失败或设备未安装微信，请继续使用系统分享';
+
+  @override
+  String get weChatFileShareLaunchFailedMessage => '微信未接受文件分享请求，请继续使用系统分享';
+
+  @override
+  String get syncStatusTitle => '云端同步';
+
+  @override
+  String get syncNowButton => '立即同步';
+
+  @override
+  String get syncRetryButton => '重试失败项';
+
+  @override
+  String get syncStatusUnavailable => '云端未配置，本地功能可正常使用';
+
+  @override
+  String get syncStatusLocalOnly => '当前为纯本地账本，尚未启用云端身份';
+
+  @override
+  String get syncStatusOffline => '网络不可用，变更已在本地排队';
+
+  @override
+  String get syncStatusQueued => '变更已保存在本地，等待上传';
+
+  @override
+  String get syncStatusIdle => '已完成同步';
+
+  @override
+  String get syncStatusSyncing => '正在同步';
+
+  @override
+  String get syncStatusConflict => '存在需要确认的版本冲突';
+
+  @override
+  String get syncStatusError => '同步失败，数据仍保留在本地';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count 项待同步';
+  }
+
+  @override
+  String syncConflictCount(int count) {
+    return '$count 项冲突';
+  }
+
+  @override
+  String get syncLastErrorGeneric => '最近一次同步失败，数据仍保留在本地';
+
+  @override
+  String get syncConflictsTitle => '待处理冲突';
+
+  @override
+  String get syncNoConflicts => '当前没有待处理冲突';
+
+  @override
+  String syncConflictEntity(String type, String id) {
+    return '$type · $id';
+  }
+
+  @override
+  String get syncKeepLocalButton => '保留本地版本';
+
+  @override
+  String get syncUseRemoteButton => '使用云端版本';
+
+  @override
+  String get syncEntityAccount => '账户';
+
+  @override
+  String get syncEntityCategory => '分类';
+
+  @override
+  String get syncEntitySubcategory => '二级分类';
+
+  @override
+  String get syncEntityTransaction => '交易';
+
+  @override
+  String get syncEntityAttachment => '附件';
+
+  @override
+  String get syncEntityBudget => '预算';
+
+  @override
+  String get syncEntityBalanceAdjustment => '余额审计';
+
+  @override
+  String get syncEntityTransactionTemplate => '交易模板';
+
+  @override
+  String get syncEntityCashFlowRule => '现金流规则';
+
+  @override
+  String get syncEntityFullLedger => '完整账本';
+
+  @override
+  String get syncActionFailedGeneric => '同步操作失败，请稍后重试';
+
+  @override
+  String get accountSharedOfflineMessage =>
+      '未加入云端家庭时，共同账户只保存在本机；创建或加入家庭后才会同步给成员。';
+
+  @override
+  String get familyCloudCollaborationTitle => '家庭云端协作';
+
+  @override
+  String get familyFirebaseUnavailableMessage =>
+      'Firebase 尚未配置，家庭邀请和成员同步不可用；本地个人记账、共同账户和导入导出仍可正常使用。';
+
+  @override
+  String get familyCloudIdentityRequiredMessage =>
+      '先启用云端身份，才能创建或加入家庭；现有本地账本不会被覆盖。';
+
+  @override
+  String get familyEnableCloudIdentityAction => '启用云端身份';
+
+  @override
+  String get familyUnknownErrorMessage => '家庭操作未完成，请稍后重试';
+
+  @override
+  String get familyInviteInvalidMessage => '邀请码无效或不存在';
+
+  @override
+  String get familyInviteExpiredMessage => '邀请码已过期';
+
+  @override
+  String get familyInviteUsedMessage => '邀请码已被使用';
+
+  @override
+  String get familyInviteRevokedMessage => '邀请码已撤销';
+
+  @override
+  String get familyPermissionDeniedMessage => '当前成员没有执行此操作的权限';
+
+  @override
+  String get familyAlreadyJoinedMessage => '当前账号已经加入一个家庭';
+
+  @override
+  String get familyNotFoundMessage => '家庭或成员记录不存在';
+
+  @override
+  String get familyNoHouseholdTitle => '尚未加入家庭';
+
+  @override
+  String get familyNoHouseholdMessage => '你可以创建一个家庭成为所有者，或使用一次性邀请码加入现有家庭。';
+
+  @override
+  String get familyCreateAction => '创建家庭';
+
+  @override
+  String get familyJoinAction => '加入家庭';
+
+  @override
+  String get familyCreateDialogTitle => '创建家庭';
+
+  @override
+  String get familyHouseholdNameFieldLabel => '家庭名称';
+
+  @override
+  String familyCreatedSnackbar(String name) {
+    return '已创建「$name」';
+  }
+
+  @override
+  String get familyJoinDialogTitle => '使用邀请码加入';
+
+  @override
+  String get familyInviteCodeFieldLabel => '一次性邀请码';
+
+  @override
+  String familyJoinedSnackbar(String name) {
+    return '已加入「$name」';
+  }
+
+  @override
+  String familyMemberCount(int count) {
+    return '$count 位成员';
+  }
+
+  @override
+  String get familyMembersTitle => '家庭成员';
+
+  @override
+  String get familyRoleOwner => '所有者';
+
+  @override
+  String get familyRoleMember => '成员';
+
+  @override
+  String get familyCreateInviteAction => '创建一次性邀请';
+
+  @override
+  String get familyInviteCreatedTitle => '邀请已创建';
+
+  @override
+  String get familyInviteCreatedDescription => '将下面的邀请码发给一位家庭成员。邀请码仅可成功使用一次。';
+
+  @override
+  String familyInviteExpiresAt(String date) {
+    return '有效期至 $date';
+  }
+
+  @override
+  String get familyRevokeInviteAction => '立即撤销';
+
+  @override
+  String get familyInviteDoneAction => '完成';
+
+  @override
+  String get familyInviteRevokedSnackbar => '邀请已撤销';
 }

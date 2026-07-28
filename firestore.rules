@@ -1,0 +1,352 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(householdId, uid) {
+      return /databases/$(database)/documents/households/$(householdId)/members/$(uid);
+    }
+
+    function membershipPath(uid) {
+      return /databases/$(database)/documents/householdMemberships/$(uid);
+    }
+
+    function invitePath(inviteId) {
+      return /databases/$(database)/documents/householdInvites/$(inviteId);
+    }
+
+    function isMember(householdId) {
+      return signedIn() && exists(memberPath(householdId, request.auth.uid));
+    }
+
+    function isOwner(householdId) {
+      return isMember(householdId) &&
+        get(memberPath(householdId, request.auth.uid)).data.role == 'owner';
+    }
+
+    function recentClientTimestamp(value) {
+      return value is timestamp &&
+        value <= request.time &&
+        value >= request.time - duration.value(5, 'm');
+    }
+
+    function validHouseholdCreate(householdId) {
+      return request.resource.data.keys().hasOnly([
+          'name', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 100 &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        recentClientTimestamp(request.resource.data.createdAt) &&
+        request.resource.data.updatedAt == request.time &&
+        getAfter(memberPath(householdId, request.auth.uid)).data.role == 'owner' &&
+        getAfter(membershipPath(request.auth.uid)).data.householdId == householdId;
+    }
+
+    function validInviteAcceptance(householdId, uid, inviteId) {
+      let before = get(invitePath(inviteId));
+      let after = getAfter(invitePath(inviteId));
+      return before.data.householdId == householdId &&
+        before.data.usedAt == null &&
+        before.data.usedBy == null &&
+        before.data.revokedAt == null &&
+        before.data.expiresAt > request.time &&
+        after.data.usedAt == request.time &&
+        after.data.usedBy == uid &&
+        after.data.diff(before.data).affectedKeys().hasOnly(['usedAt', 'usedBy']);
+    }
+
+    function validMemberCreate(householdId, memberUid) {
+      let data = request.resource.data;
+      let household = getAfter(
+        /databases/$(database)/documents/households/$(householdId)
+      );
+      return memberUid == request.auth.uid &&
+        data.keys().hasOnly([
+          'uid', 'role', 'displayName', 'joinedAt', 'inviteId'
+        ]) &&
+        data.uid == memberUid &&
+        recentClientTimestamp(data.joinedAt) &&
+        (data.displayName == null ||
+          (data.displayName is string && data.displayName.size() <= 200)) &&
+        (
+          (data.role == 'owner' &&
+            household.data.ownerUid == memberUid &&
+            !data.keys().hasAny(['inviteId'])) ||
+          (data.role == 'member' &&
+            data.inviteId is string &&
+            validInviteAcceptance(householdId, memberUid, data.inviteId))
+        ) &&
+        getAfter(membershipPath(memberUid)).data.householdId == householdId;
+    }
+
+    function validMembershipCreate(uid) {
+      let householdId = request.resource.data.householdId;
+      let member = getAfter(memberPath(householdId, uid));
+      return uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['householdId', 'updatedAt']) &&
+        householdId is string &&
+        householdId.size() > 0 &&
+        request.resource.data.updatedAt == request.time &&
+        member.data.uid == uid &&
+        member.data.role in ['owner', 'member'];
+    }
+
+    function validSyncEnvelope(documentId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'entityType', 'entityId', 'revision', 'deleted', 'payload',
+          'updatedAt', 'updatedBy', 'lastMutationId',
+          'mutationFingerprint', 'storagePath', 'cleanupStoragePath'
+        ]) &&
+        data.entityType in [
+          'account', 'category', 'subcategory', 'transaction', 'attachment',
+          'budget', 'balanceAdjustment', 'transactionTemplate', 'cashFlowRule'
+        ] &&
+        data.entityId is string &&
+        documentId == data.entityType + '__' + data.entityId &&
+        data.revision is int &&
+        data.revision > 0 &&
+        data.deleted is bool &&
+        data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid &&
+        data.lastMutationId is string &&
+        data.lastMutationId.size() > 0 &&
+        data.mutationFingerprint is string &&
+        data.mutationFingerprint.size() > 0 &&
+        ((data.deleted && data.payload == null) ||
+          (!data.deleted &&
+            data.payload is map &&
+            data.payload.id == data.entityId));
+    }
+
+    function validSyncRevision() {
+      return (resource == null && request.resource.data.revision == 1) ||
+        (resource != null &&
+          request.resource.data.revision == resource.data.revision + 1);
+    }
+
+    function validUserAccountReference(uid, accountId) {
+      let documentId = 'account__' + accountId;
+      let path =
+        /databases/$(database)/documents/users/$(uid)/entities/$(documentId);
+      return exists(path) &&
+        get(path).data.entityType == 'account' &&
+        get(path).data.deleted == false &&
+        get(path).data.payload.ownerType == 'individual' &&
+        get(path).data.payload.ownerUid == uid;
+    }
+
+    function validHouseholdAccountReference(householdId, accountId) {
+      let documentId = 'account__' + accountId;
+      let path = /databases/$(database)/documents/households/$(householdId)/entities/$(documentId);
+      return exists(path) &&
+        get(path).data.entityType == 'account' &&
+        get(path).data.deleted == false &&
+        get(path).data.payload.ownerType == 'shared' &&
+        get(path).data.payload.ownerUid == householdId;
+    }
+
+    function validUserTransactionReference(uid, transactionId) {
+      let documentId = 'transaction__' + transactionId;
+      let path =
+        /databases/$(database)/documents/users/$(uid)/entities/$(documentId);
+      return exists(path) &&
+        get(path).data.entityType == 'transaction' &&
+        get(path).data.deleted == false;
+    }
+
+    function validHouseholdTransactionReference(householdId, transactionId) {
+      let documentId = 'transaction__' + transactionId;
+      let path = /databases/$(database)/documents/households/$(householdId)/entities/$(documentId);
+      return exists(path) &&
+        get(path).data.entityType == 'transaction' &&
+        get(path).data.deleted == false;
+    }
+
+    function validUserTransaction(uid, payload) {
+      return (
+          payload.accountId is string &&
+          payload.fromAccountId == null &&
+          payload.toAccountId == null &&
+          validUserAccountReference(uid, payload.accountId)
+        ) || (
+          payload.accountId == null &&
+          payload.fromAccountId is string &&
+          payload.toAccountId is string &&
+          validUserAccountReference(uid, payload.fromAccountId) &&
+          validUserAccountReference(uid, payload.toAccountId)
+        );
+    }
+
+    function validHouseholdTransaction(householdId, payload) {
+      return (
+          payload.accountId is string &&
+          payload.fromAccountId == null &&
+          payload.toAccountId == null &&
+          validHouseholdAccountReference(householdId, payload.accountId)
+        ) || (
+          payload.accountId == null &&
+          payload.fromAccountId is string &&
+          payload.toAccountId is string &&
+          validHouseholdAccountReference(householdId, payload.fromAccountId) &&
+          validHouseholdAccountReference(householdId, payload.toAccountId)
+        );
+    }
+
+    function validUserEntity(uid, documentId) {
+      let data = request.resource.data;
+      return validSyncEnvelope(documentId) &&
+        validSyncRevision() &&
+        (
+          data.deleted ||
+          (
+            data.entityType == 'account' &&
+            data.payload.ownerType == 'individual' &&
+            data.payload.ownerUid == uid
+          ) ||
+          (
+            data.entityType == 'transaction' &&
+            validUserTransaction(uid, data.payload)
+          ) ||
+          (
+            data.entityType == 'attachment' &&
+            data.payload.transactionId is string &&
+            validUserTransactionReference(uid, data.payload.transactionId)
+          ) ||
+          (
+            data.entityType == 'balanceAdjustment' &&
+            data.payload.accountId is string &&
+            validUserAccountReference(uid, data.payload.accountId)
+          ) ||
+          data.entityType in [
+            'category', 'subcategory', 'budget',
+            'transactionTemplate', 'cashFlowRule'
+          ]
+        );
+    }
+
+    function validHouseholdEntity(householdId, documentId) {
+      let data = request.resource.data;
+      return validSyncEnvelope(documentId) &&
+        validSyncRevision() &&
+        (
+          data.deleted ||
+          (
+            data.entityType == 'account' &&
+            data.payload.ownerType == 'shared' &&
+            data.payload.ownerUid == householdId
+          ) ||
+          (
+            data.entityType == 'transaction' &&
+            validHouseholdTransaction(householdId, data.payload)
+          ) ||
+          (
+            data.entityType == 'attachment' &&
+            data.payload.transactionId is string &&
+            validHouseholdTransactionReference(
+              householdId,
+              data.payload.transactionId
+            )
+          ) ||
+          (
+            data.entityType == 'balanceAdjustment' &&
+            data.payload.accountId is string &&
+            validHouseholdAccountReference(
+              householdId,
+              data.payload.accountId
+            )
+          )
+        );
+    }
+
+    match /users/{uid}/entities/{documentId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() &&
+        request.auth.uid == uid &&
+        validUserEntity(uid, documentId);
+      allow delete: if false;
+    }
+
+    match /householdMemberships/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if signedIn() && validMembershipCreate(uid);
+      allow update, delete: if false;
+    }
+
+    match /households/{householdId} {
+      allow get, list: if isMember(householdId);
+      allow create: if signedIn() && validHouseholdCreate(householdId);
+      allow update, delete: if false;
+
+      match /members/{memberUid} {
+        allow get, list: if isMember(householdId);
+        allow create: if signedIn() &&
+          validMemberCreate(householdId, memberUid);
+        allow update, delete: if false;
+      }
+
+      match /entities/{documentId} {
+        allow read: if isMember(householdId);
+        allow create, update: if isMember(householdId) &&
+          validHouseholdEntity(householdId, documentId);
+        allow delete: if false;
+      }
+    }
+
+    match /householdInvites/{inviteId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() &&
+        isOwner(request.resource.data.householdId) &&
+        request.resource.data.keys().hasOnly([
+          'householdId', 'createdBy', 'createdAt', 'expiresAt',
+          'usedAt', 'usedBy', 'revokedAt'
+        ]) &&
+        request.resource.data.householdId is string &&
+        request.resource.data.createdBy == request.auth.uid &&
+        recentClientTimestamp(request.resource.data.createdAt) &&
+        request.resource.data.expiresAt is timestamp &&
+        request.resource.data.expiresAt > request.time &&
+        request.resource.data.expiresAt <=
+          request.time + duration.value(8, 'd') &&
+        request.resource.data.usedAt == null &&
+        request.resource.data.usedBy == null &&
+        request.resource.data.revokedAt == null;
+      allow update: if signedIn() && (
+        (
+          isOwner(resource.data.householdId) &&
+          resource.data.usedAt == null &&
+          resource.data.revokedAt == null &&
+          request.resource.data.revokedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['revokedAt'])
+        ) ||
+        (
+          request.resource.data.usedBy == request.auth.uid &&
+          validInviteAcceptance(
+            resource.data.householdId,
+            request.auth.uid,
+            inviteId
+          ) &&
+          getAfter(
+            memberPath(resource.data.householdId, request.auth.uid)
+          ).data.role == 'member' &&
+          getAfter(
+            membershipPath(request.auth.uid)
+          ).data.householdId == resource.data.householdId
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

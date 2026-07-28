@@ -19,6 +19,7 @@ class Account {
     required this.balance,
     required this.ownerType,
     this.ownerUid,
+    this.archivedAt,
   });
 
   final String id;
@@ -28,4 +29,5 @@ class Account {
   final double balance;
   final AccountOwnerType ownerType;
   final String? ownerUid;
+  final DateTime? archivedAt;
 }

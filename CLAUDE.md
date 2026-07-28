@@ -19,7 +19,7 @@ UI 设计参考：`~/Downloads/记账软件调研/`（含产品 PRD、原型 HTM
   `PERFORMANCE_CONSTITUTION.md`：代码结构探索先用 CodeGraph，Shell 命令优先用 RTK。
 - **暂不新增测试用例。** 除非用户明确要求，否则新功能、修改和重构都不写测试；已有测试不删除，详见 `PERFORMANCE_CONSTITUTION.md`。
 
-- **禁止硬编码用户可见文本。** 错误提示、SnackBar、按钮文案、页面标题等所有用户可见字符串必须走 ARB(`lib/l10n/*.arb` + `AppLocalizations`)，不能直接写 `Text('字面量')`。**现状：早期页面(home/settings/entry_sheet/login 等)还是硬编码中文，是已知欠账，不代表这条规则不生效**——新写的代码一律照此执行，欠账何时集中回填由用户决定，不要自作主张顺手改。
+- **禁止硬编码用户可见文本。** 错误提示、SnackBar、按钮文案、页面标题等所有用户可见字符串必须走 ARB(`lib/l10n/*.arb` + `AppLocalizations`)，不能直接写 `Text('字面量')`。种子数据和导入导出格式中的稳定字段名不属于 UI 文案；新增 UI 文本一律照此执行。
 - **主要方法必须带注释。** 每个非 trivial 的 public 方法/函数要写清楚它做什么、为什么这么做(尤其是 SHORTCUT/边界条件)，不能裸交不写注释。这条覆盖默认的"能不写注释就不写"倾向——本项目明确要求写。
 - **所有对话、思考过程用中文。** 不管是 Claude Code 还是 Codex 等其他工具在这个项目里工作，用户可见的自然语言输出(包括可见的 thinking/reasoning、状态更新、commit message 描述性文字)一律使用中文，代码/标识符/日志原文除外。
 
@@ -72,10 +72,11 @@ core/di/service_locator.dart   # get_it 组合根：唯一能把 data/ 具体实
 
 ## 尚未完成，接手时注意
 
-- Firebase 项目还没配置：`main.dart` 里 `Firebase.initializeApp()` 是空的，需要先 `firebase login` + `flutterfire configure` 生成 `firebase_options.dart`。
-- 还没有 `git` 仓库。
-- 5 个页面(`lib/features/*/presentation/*_page.dart`)目前是静态占位数据，没接 Firestore Repository。
-- 字符串大多是硬编码中文，没有走 ARB key（l10n 管道本身已经跑通，`AppLocalizations` 已接入 `MaterialApp.router`）。
+- Firebase 项目仍未配置。`main.dart` 会通过 `FirebaseRuntime.initializeIfConfigured()` 安全尝试初始化，未配置时本地记账不受影响；真实登录、App Check、Firebase AI、云同步和家庭邀请仍需 `flutterfire configure` 生成平台配置后单独验收，Web 还需把生成的 `FirebaseOptions` 接入启动流程。
+- 微信登录/文件分享仍需要已确认的微信 AppID、iOS Universal Link 和已部署的 `mintWeChatCustomToken` Cloud Function；客户端通过 `WECHAT_APP_ID` / `WECHAT_UNIVERSAL_LINK` dart-define 注入，Function 通过同名 AppID secret 与 `WECHAT_APP_SECRET` 注入，值不能写入仓库。
+- P0/P1 本地页面、outbox/revision 双向同步、冲突选择、家庭邀请/角色、Firestore/Storage Rules 与微信 token Function 源码均已完成；真实 Firebase 项目部署和跨设备同步仍待外部配置。
+- 新增功能的用户可见文本已统一走 ARB；真机上的生物识别、RASP、截图权限、第三方登录、OCR 和同步按用户要求在功能确认后统一验收，优先 Android。
+- P2 商业化尚未开始，必须先确认 IAP/entitlement 方案、商品 ID、定价和权益边界。
 
 ## 路线图（做需求判断优先级时参考）
 

@@ -7,8 +7,10 @@ class BalanceAdjustment {
     required this.previousBalance,
     required this.newBalance,
     required this.deltaAmount,
+    required this.currencyCode,
     required this.operatorLabel,
     required this.adjustedAt,
+    this.operatorUid,
     this.note,
   });
 
@@ -17,10 +19,13 @@ class BalanceAdjustment {
   final double previousBalance;
   final double newBalance;
   final double deltaAmount;
+  final String currencyCode;
 
-  /// 操作人展示标签，取自 `AuthSession.label`(如"匿名用户"/邮箱)。当前是
-  /// 单用户本地场景，不引入独立的 Firebase uid 字段。
+  /// 操作人展示标签，取自 `AuthSession.label`(如"匿名用户"/邮箱)。
   final String operatorLabel;
+
+  /// Firebase 身份可用时保存稳定 UID；纯本地访客保持 null。
+  final String? operatorUid;
   final DateTime adjustedAt;
   final String? note;
 }

@@ -61,55 +61,55 @@ final class CsvTransferServiceProvider
 String _$csvTransferServiceHash() =>
     r'f1dbd2426e3588202f5a12a49a8a1a08e5c5155a';
 
-/// 完整结构化备份导出器，直接共享组合根中的同一数据库连接。
+/// 完整结构化备份服务，直接共享组合根中的同一数据库连接。
 
-@ProviderFor(structuredBackupExporter)
-final structuredBackupExporterProvider = StructuredBackupExporterProvider._();
+@ProviderFor(structuredBackupService)
+final structuredBackupServiceProvider = StructuredBackupServiceProvider._();
 
-/// 完整结构化备份导出器，直接共享组合根中的同一数据库连接。
+/// 完整结构化备份服务，直接共享组合根中的同一数据库连接。
 
-final class StructuredBackupExporterProvider
+final class StructuredBackupServiceProvider
     extends
         $FunctionalProvider<
-          StructuredBackupExporter,
-          StructuredBackupExporter,
-          StructuredBackupExporter
+          StructuredBackupService,
+          StructuredBackupService,
+          StructuredBackupService
         >
-    with $Provider<StructuredBackupExporter> {
-  /// 完整结构化备份导出器，直接共享组合根中的同一数据库连接。
-  StructuredBackupExporterProvider._()
+    with $Provider<StructuredBackupService> {
+  /// 完整结构化备份服务，直接共享组合根中的同一数据库连接。
+  StructuredBackupServiceProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'structuredBackupExporterProvider',
+        name: r'structuredBackupServiceProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$structuredBackupExporterHash();
+  String debugGetCreateSourceHash() => _$structuredBackupServiceHash();
 
   @$internal
   @override
-  $ProviderElement<StructuredBackupExporter> $createElement(
+  $ProviderElement<StructuredBackupService> $createElement(
     $ProviderPointer pointer,
   ) => $ProviderElement(pointer);
 
   @override
-  StructuredBackupExporter create(Ref ref) {
-    return structuredBackupExporter(ref);
+  StructuredBackupService create(Ref ref) {
+    return structuredBackupService(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(StructuredBackupExporter value) {
+  Override overrideWithValue(StructuredBackupService value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<StructuredBackupExporter>(value),
+      providerOverride: $SyncValueProvider<StructuredBackupService>(value),
     );
   }
 }
 
-String _$structuredBackupExporterHash() =>
-    r'2be297ffdfd48e09034cfe8484ca71d94287f0fc';
+String _$structuredBackupServiceHash() =>
+    r'68a6893f1aedec393f4d8bf04db4293cf3b5317a';

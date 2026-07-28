@@ -77,8 +77,15 @@ class ExcelExporter {
     sheet.appendRow([
       TextCellValue('日期'),
       TextCellValue('类型'),
+      TextCellValue('状态'),
+      TextCellValue('币种'),
+      TextCellValue('分类ID'),
       TextCellValue('分类'),
+      TextCellValue('账户ID'),
+      TextCellValue('账户'),
+      TextCellValue('转出账户ID'),
       TextCellValue('转出账户'),
+      TextCellValue('转入账户ID'),
       TextCellValue('转入账户'),
       TextCellValue('商家'),
       TextCellValue('备注'),
@@ -89,12 +96,17 @@ class ExcelExporter {
       sheet.appendRow([
         TextCellValue(_formatDate(txn.occurredAt)),
         TextCellValue(_transactionTypeLabels[txn.type] ?? ''),
+        TextCellValue(txn.status == TransactionStatus.settled ? '已结算' : '待处理'),
+        TextCellValue(txn.currencyCode),
+        TextCellValue(isTransfer ? '' : (txn.categoryId ?? '')),
         TextCellValue(isTransfer ? '' : (categoryNames[txn.categoryId] ?? '')),
+        TextCellValue(isTransfer ? '' : (txn.accountId ?? '')),
+        TextCellValue(isTransfer ? '' : (accountNames[txn.accountId] ?? '')),
+        TextCellValue(isTransfer ? (txn.fromAccountId ?? '') : ''),
         TextCellValue(
-          isTransfer
-              ? (accountNames[txn.fromAccountId] ?? '')
-              : (accountNames[txn.accountId] ?? ''),
+          isTransfer ? (accountNames[txn.fromAccountId] ?? '') : '',
         ),
+        TextCellValue(isTransfer ? (txn.toAccountId ?? '') : ''),
         TextCellValue(isTransfer ? (accountNames[txn.toAccountId] ?? '') : ''),
         TextCellValue(txn.merchant ?? ''),
         TextCellValue(txn.note ?? ''),
@@ -113,7 +125,9 @@ class ExcelExporter {
 
     final sheet = workbook['预算'];
     sheet.appendRow([
+      TextCellValue('分类ID'),
       TextCellValue('分类'),
+      TextCellValue('币种'),
       TextCellValue('额度'),
       TextCellValue('已花费'),
       TextCellValue('剩余'),
@@ -121,11 +135,14 @@ class ExcelExporter {
     for (final budget in budgets) {
       final spent = await _transactionRepository.sumExpenseByCategory(
         budget.categoryId,
+        budget.currencyCode,
         start,
         end,
       );
       sheet.appendRow([
+        TextCellValue(budget.categoryId),
         TextCellValue(categoryNames[budget.categoryId] ?? budget.categoryId),
+        TextCellValue(budget.currencyCode),
         DoubleCellValue(budget.amountLimit),
         DoubleCellValue(spent),
         DoubleCellValue(budget.amountLimit - spent),
@@ -145,23 +162,29 @@ class ExcelExporter {
 
     final sheet = workbook['余额'];
     sheet.appendRow([
+      TextCellValue('账户ID'),
       TextCellValue('账户'),
+      TextCellValue('币种'),
       TextCellValue('调整时间'),
       TextCellValue('调整前余额'),
       TextCellValue('调整后余额'),
       TextCellValue('增减金额'),
       TextCellValue('操作人'),
+      TextCellValue('备注'),
     ]);
     for (final adjustment in adjustments) {
       sheet.appendRow([
+        TextCellValue(adjustment.accountId),
         TextCellValue(
           accountNames[adjustment.accountId] ?? adjustment.accountId,
         ),
+        TextCellValue(adjustment.currencyCode),
         TextCellValue(_formatDateTime(adjustment.adjustedAt)),
         DoubleCellValue(adjustment.previousBalance),
         DoubleCellValue(adjustment.newBalance),
         DoubleCellValue(adjustment.deltaAmount),
         TextCellValue(adjustment.operatorLabel),
+        TextCellValue(adjustment.note ?? ''),
       ]);
     }
   }

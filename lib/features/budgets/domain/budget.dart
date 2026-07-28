@@ -6,9 +6,11 @@ class Budget {
     required this.id,
     required this.categoryId,
     required this.amountLimit,
+    required this.currencyCode,
   });
 
   final String id;
   final String categoryId;
   final double amountLimit;
+  final String currencyCode;
 }

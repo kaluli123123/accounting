@@ -45,7 +45,7 @@ final class BudgetListProvider
   BudgetList create() => BudgetList();
 }
 
-String _$budgetListHash() => r'5754ec6158b7bc5a289394c7668a8f994de55a75';
+String _$budgetListHash() => r'80eb304285e156ef9576a0a98a02e97749ccc247';
 
 /// 预算列表状态：`已花费`必须同时对"预算本身变化"和"新增/修改交易"都
 /// 保持响应式，所以这里手动合并 `BudgetRepository.watchAll()` 和当前

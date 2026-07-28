@@ -72,9 +72,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     }
   }
 
-  String _money(BuildContext context, double value) {
+  String _money(BuildContext context, double value, String currencyCode) {
     return NumberFormat.simpleCurrency(
-      name: 'CNY',
+      name: currencyCode,
       locale: Localizations.localeOf(context).toLanguageTag(),
     ).format(value);
   }
@@ -134,26 +134,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           error: (e, st) => Text(l10n.reportsLoadErrorMessage(e.toString())),
           data: (periodTransactions) {
             final expenseTxns = periodTransactions
-                .where((t) => t.type == TransactionType.expense)
+                .where(
+                  (t) =>
+                      t.type == TransactionType.expense &&
+                      t.status == TransactionStatus.settled,
+                )
                 .toList();
-            final totalExpense = expenseTxns.fold(
-              0.0,
-              (sum, t) => sum + t.amount,
-            );
-
-            final byCategory = <String, double>{};
-            for (final txn in expenseTxns) {
-              final key = txn.categoryId ?? '';
-              byCategory[key] = (byCategory[key] ?? 0) + txn.amount;
-            }
-            final sortedCategories = byCategory.entries.toList()
-              ..sort((a, b) => b.value.compareTo(a.value));
-
             final budgets = budgetsAsync.value ?? const <BudgetWithSpent>[];
-            final budgetRemaining = budgets.fold(
-              0.0,
-              (sum, b) => sum + b.remaining,
-            );
+            final currencyCodes = {
+              ...expenseTxns.map((transaction) => transaction.currencyCode),
+              ...budgets.map((item) => item.budget.currencyCode),
+            }.toList()..sort();
 
             return Card(
               child: Padding(
@@ -161,32 +152,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          l10n.reportsTotalExpenseLabel,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          _money(context, totalExpense),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    _CategoryRow(
-                      label: l10n.reportsBudgetRemainingLabel,
-                      value: _money(context, budgetRemaining),
-                      isIncome: budgetRemaining >= 0,
-                    ),
-                    Divider(height: 20.h),
-                    if (sortedCategories.isEmpty)
+                    if (currencyCodes.isEmpty)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 8.h),
                         child: Text(
@@ -198,16 +164,22 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         ),
                       )
                     else
-                      for (final entry in sortedCategories)
-                        _CategoryRow(
-                          label: categoryNames[entry.key] ?? entry.key,
-                          value: totalExpense <= 0
-                              ? _money(context, entry.value)
-                              : l10n.reportsCategoryAmountShare(
-                                  _money(context, entry.value),
-                                  (entry.value / totalExpense * 100)
-                                      .toStringAsFixed(0),
-                                ),
+                      for (final currencyCode in currencyCodes)
+                        _CurrencyExpenseSection(
+                          currencyCode: currencyCode,
+                          transactions: expenseTxns
+                              .where(
+                                (transaction) =>
+                                    transaction.currencyCode == currencyCode,
+                              )
+                              .toList(),
+                          budgets: budgets
+                              .where(
+                                (item) =>
+                                    item.budget.currencyCode == currencyCode,
+                              )
+                              .toList(),
+                          categoryNames: categoryNames,
                         ),
                   ],
                 ),
@@ -269,23 +241,127 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     DateTime monthStart,
     DateTime monthEnd,
   ) {
-    final txns = monthTransactions ?? const <Transaction>[];
-    final netTxn = txns.fold(0.0, (sum, t) {
-      if (t.type == TransactionType.expense) return sum - t.amount;
-      if (t.type == TransactionType.income) return sum + t.amount;
-      return sum;
-    });
+    final netTransactions = <String, double>{};
+    for (final transaction in monthTransactions ?? const <Transaction>[]) {
+      if (transaction.status == TransactionStatus.pending) {
+        continue;
+      }
+      final delta = switch (transaction.type) {
+        TransactionType.expense => -transaction.amount,
+        TransactionType.income => transaction.amount,
+        TransactionType.transfer || TransactionType.balanceAdjustment => 0.0,
+      };
+      netTransactions.update(
+        transaction.currencyCode,
+        (value) => value + delta,
+        ifAbsent: () => delta,
+      );
+    }
     final monthAdjustments = (adjustments ?? const <BalanceAdjustment>[]).where(
       (a) =>
           !a.adjustedAt.isBefore(monthStart) && a.adjustedAt.isBefore(monthEnd),
     );
-    final netAdjustment = monthAdjustments.fold(
+    final netAdjustments = <String, double>{};
+    for (final adjustment in monthAdjustments) {
+      netAdjustments.update(
+        adjustment.currencyCode,
+        (value) => value + adjustment.deltaAmount,
+        ifAbsent: () => adjustment.deltaAmount,
+      );
+    }
+    final currencyCodes = {
+      ...netTransactions.keys,
+      ...netAdjustments.keys,
+    }.toList()..sort();
+    if (currencyCodes.isEmpty) {
+      return l10n.reportsNoBalanceChangeMessage;
+    }
+    return currencyCodes
+        .map(
+          (currencyCode) => l10n.reportsCurrencyBalanceChangeSummary(
+            currencyCode,
+            _money(context, netTransactions[currencyCode] ?? 0, currencyCode),
+            _money(context, netAdjustments[currencyCode] ?? 0, currencyCode),
+          ),
+        )
+        .join('\n');
+  }
+}
+
+class _CurrencyExpenseSection extends StatelessWidget {
+  const _CurrencyExpenseSection({
+    required this.currencyCode,
+    required this.transactions,
+    required this.budgets,
+    required this.categoryNames,
+  });
+
+  final String currencyCode;
+  final List<Transaction> transactions;
+  final List<BudgetWithSpent> budgets;
+  final Map<String, String> categoryNames;
+
+  String _money(BuildContext context, double value) {
+    return NumberFormat.simpleCurrency(
+      name: currencyCode,
+      locale: Localizations.localeOf(context).toLanguageTag(),
+    ).format(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final totalExpense = transactions.fold(
       0.0,
-      (sum, a) => sum + a.deltaAmount,
+      (sum, transaction) => sum + transaction.amount,
     );
-    return l10n.reportsBalanceChangeSummary(
-      _money(context, netTxn),
-      _money(context, netAdjustment),
+    final budgetRemaining = budgets.fold(
+      0.0,
+      (sum, item) => sum + item.remaining,
+    );
+    final byCategory = <String, double>{};
+    for (final transaction in transactions) {
+      final categoryId = transaction.categoryId ?? '';
+      byCategory.update(
+        categoryId,
+        (value) => value + transaction.amount,
+        ifAbsent: () => transaction.amount,
+      );
+    }
+    final sortedCategories = byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: 16.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.reportsCurrencySectionTitle(currencyCode),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+          ),
+          _CategoryRow(
+            label: l10n.reportsTotalExpenseLabel,
+            value: _money(context, totalExpense),
+          ),
+          _CategoryRow(
+            label: l10n.reportsBudgetRemainingLabel,
+            value: _money(context, budgetRemaining),
+            isIncome: budgetRemaining >= 0,
+          ),
+          if (sortedCategories.isNotEmpty) const Divider(height: 20),
+          for (final entry in sortedCategories)
+            _CategoryRow(
+              label: categoryNames[entry.key] ?? entry.key,
+              value: totalExpense <= 0
+                  ? _money(context, entry.value)
+                  : l10n.reportsCategoryAmountShare(
+                      _money(context, entry.value),
+                      (entry.value / totalExpense * 100).toStringAsFixed(0),
+                    ),
+            ),
+        ],
+      ),
     );
   }
 }

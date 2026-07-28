@@ -116,6 +116,30 @@ abstract class AppLocalizations {
   /// **'添加'**
   String get categoryDialogAdd;
 
+  /// No description provided for @categoryDialogSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get categoryDialogSave;
+
+  /// No description provided for @categoryRenameAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get categoryRenameAction;
+
+  /// No description provided for @categoryRenameLevel1Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名一级分类'**
+  String get categoryRenameLevel1Title;
+
+  /// No description provided for @categoryRenameLevel2Title.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名二级分类'**
+  String get categoryRenameLevel2Title;
+
   /// 分类删除确认弹窗的确认按钮
   ///
   /// In zh, this message translates to:
@@ -158,6 +182,12 @@ abstract class AppLocalizations {
   /// **'确定要删除「{name}」吗？其下的二级分类也会一并删除。'**
   String categoryDeleteLevel1Message(String name);
 
+  /// No description provided for @categoryDeleteInUseMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'该分类仍被交易、预算、模板或现金流规则使用，请先改名或调整相关数据'**
+  String get categoryDeleteInUseMessage;
+
   /// 删除二级分类确认弹窗标题
   ///
   /// In zh, this message translates to:
@@ -194,6 +224,18 @@ abstract class AppLocalizations {
   /// **'已删除二级分类「{name}」'**
   String categoryDeletedLevel2Snackbar(String name);
 
+  /// No description provided for @categoryRenamedLevel1Snackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已将一级分类改名为「{name}」'**
+  String categoryRenamedLevel1Snackbar(String name);
+
+  /// No description provided for @categoryRenamedLevel2Snackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已将二级分类改名为「{name}」'**
+  String categoryRenamedLevel2Snackbar(String name);
+
   /// 一级分类列表为空时的占位提示
   ///
   /// In zh, this message translates to:
@@ -229,6 +271,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已附截图'**
   String get screenshotSuggestionAttachedLabel;
+
+  /// 记账表单添加图片或 PDF 凭证的按钮文案
+  ///
+  /// In zh, this message translates to:
+  /// **'添加凭证'**
+  String get entryAttachmentAddLabel;
+
+  /// 记账表单移除当前附件按钮的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'移除凭证'**
+  String get entryAttachmentRemoveTooltip;
+
+  /// 系统文件选择器中的附件类型标签
+  ///
+  /// In zh, this message translates to:
+  /// **'图片或 PDF'**
+  String get entryAttachmentFileTypeLabel;
+
+  /// 选择的交易附件超过本地大小上限时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'单个附件不能超过 20 MB'**
+  String get entryAttachmentTooLarge;
+
+  /// No description provided for @entryOcrActionTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别并预填'**
+  String get entryOcrActionTooltip;
+
+  /// No description provided for @entryOcrPrefilledMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别结果已预填，请逐项检查后再保存'**
+  String get entryOcrPrefilledMessage;
+
+  /// No description provided for @entryOcrFailedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能识别此凭证，请检查 Firebase 配置或换一份清晰文件'**
+  String get entryOcrFailedMessage;
+
+  /// No description provided for @entryOcrLowConfidenceMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'以下字段可信度较低，请重点核对：{fields}'**
+  String entryOcrLowConfidenceMessage(String fields);
+
+  /// No description provided for @entryOcrFieldAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'金额'**
+  String get entryOcrFieldAmount;
+
+  /// No description provided for @entryOcrFieldCurrency.
+  ///
+  /// In zh, this message translates to:
+  /// **'币种'**
+  String get entryOcrFieldCurrency;
+
+  /// No description provided for @entryOcrFieldMerchant.
+  ///
+  /// In zh, this message translates to:
+  /// **'商家'**
+  String get entryOcrFieldMerchant;
+
+  /// No description provided for @entryOcrFieldDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get entryOcrFieldDate;
+
+  /// No description provided for @entryOcrFieldCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get entryOcrFieldCategory;
+
+  /// No description provided for @entryStatusFieldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易状态'**
+  String get entryStatusFieldLabel;
+
+  /// No description provided for @entryStatusSettledLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结算'**
+  String get entryStatusSettledLabel;
+
+  /// No description provided for @entryStatusPendingLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理'**
+  String get entryStatusPendingLabel;
+
+  /// No description provided for @entryStatusSettledDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结算，会计入账户余额、预算和报表'**
+  String get entryStatusSettledDescription;
+
+  /// No description provided for @entryStatusPendingDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理，仅保留在流水中，结算前不影响余额和统计'**
+  String get entryStatusPendingDescription;
 
   /// 设置页数据与隐私分区的开关标题，控制是否在返回 App 时自动检测最新截图
   ///
@@ -290,6 +440,12 @@ abstract class AppLocalizations {
   /// **'初始余额(可选，默认 0)'**
   String get accountInitialBalanceFieldHint;
 
+  /// 新增账户时的币种选择字段标签
+  ///
+  /// In zh, this message translates to:
+  /// **'币种'**
+  String get accountCurrencyFieldLabel;
+
   /// 新增账户时初始余额无法解析成数字的校验提示
   ///
   /// In zh, this message translates to:
@@ -350,10 +506,16 @@ abstract class AppLocalizations {
   /// **'新余额'**
   String get accountNewBalanceFieldHint;
 
+  /// 修改余额弹窗的审计备注输入框占位提示
+  ///
+  /// In zh, this message translates to:
+  /// **'调整原因（可选）'**
+  String get accountBalanceNoteFieldHint;
+
   /// 手动修改账户余额成功后的提示
   ///
   /// In zh, this message translates to:
-  /// **'{name} 余额已更新为 ¥{balance}'**
+  /// **'{name} 余额已更新为 {balance}'**
   String accountBalanceUpdatedSnackbar(String name, String balance);
 
   /// 余额审计记录的操作人兜底文案，当前登录会话读取不到展示标签时使用
@@ -361,6 +523,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未知用户'**
   String get accountUnknownOperatorLabel;
+
+  /// No description provided for @accountActionsTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'账户操作'**
+  String get accountActionsTooltip;
+
+  /// No description provided for @accountChangeOwnershipAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改归属'**
+  String get accountChangeOwnershipAction;
+
+  /// No description provided for @accountAdjustBalanceAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改余额'**
+  String get accountAdjustBalanceAction;
+
+  /// No description provided for @accountArchiveAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档账户'**
+  String get accountArchiveAction;
+
+  /// No description provided for @accountArchiveConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档账户'**
+  String get accountArchiveConfirmTitle;
+
+  /// No description provided for @accountArchiveConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档「{name}」后，它不会再出现在记账和账户列表中，历史流水仍会保留。'**
+  String accountArchiveConfirmMessage(String name);
+
+  /// No description provided for @accountArchivedSnackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档账户「{name}」'**
+  String accountArchivedSnackbar(String name);
 
   /// 余额调整记录列表页标题
   ///
@@ -379,6 +583,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'加载失败：{error}'**
   String balanceAdjustmentHistoryLoadErrorMessage(String error);
+
+  /// No description provided for @balanceAdjustmentNoteLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'备注：{note}'**
+  String balanceAdjustmentNoteLine(String note);
 
   /// 余额调整记录每一行的明细：调整前余额、调整后余额、操作人
   ///
@@ -513,8 +723,20 @@ abstract class AppLocalizations {
   /// 预算卡片"已花费 / 额度"的展示格式
   ///
   /// In zh, this message translates to:
-  /// **'¥ {spent} / {limit}'**
+  /// **'{spent} / {limit}'**
   String budgetSpentOfLimit(String spent, String limit);
+
+  /// No description provided for @budgetEditTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑预算'**
+  String get budgetEditTooltip;
+
+  /// No description provided for @budgetDeleteTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除预算'**
+  String get budgetDeleteTooltip;
 
   /// 首页交易流水在当前筛选范围内为空时的占位提示
   ///
@@ -802,6 +1024,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'交易类型无效：{value}'**
   String csvIssueInvalidType(String value);
+
+  /// CSV 交易状态字段错误
+  ///
+  /// In zh, this message translates to:
+  /// **'交易状态无效：{value}'**
+  String csvIssueInvalidStatus(String value);
 
   /// CSV 金额字段错误
   ///
@@ -1154,7 +1382,7 @@ abstract class AppLocalizations {
   /// No description provided for @familySharedLedgerDescription.
   ///
   /// In zh, this message translates to:
-  /// **'共同账本按账户归属隔离。共同账户的流水会显示在这里；成员邀请与跨设备同步将在 Firebase 配置后启用。'**
+  /// **'共同账本按账户归属隔离。个人账户及其流水不会向家庭成员显示，共同账户由当前家庭成员协作维护。'**
   String get familySharedLedgerDescription;
 
   /// No description provided for @familyManageAccountsButton.
@@ -1617,6 +1845,12 @@ abstract class AppLocalizations {
   /// **'微信'**
   String get loginProviderWeChat;
 
+  /// No description provided for @loginWeChatUnavailableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信尚未配置、SDK 注册失败或设备未安装微信，本地账本未受影响'**
+  String get loginWeChatUnavailableMessage;
+
   /// No description provided for @loginOfflineButton.
   ///
   /// In zh, this message translates to:
@@ -1713,6 +1947,28 @@ abstract class AppLocalizations {
   /// **'本月交易变化 {transactions} · 手动调整 {adjustments}'**
   String reportsBalanceChangeSummary(String transactions, String adjustments);
 
+  /// No description provided for @reportsCurrencySectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{currency} 统计'**
+  String reportsCurrencySectionTitle(String currency);
+
+  /// No description provided for @reportsCurrencyBalanceChangeSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{currency}：本月交易变化 {transactions} · 手动调整 {adjustments}'**
+  String reportsCurrencyBalanceChangeSummary(
+    String currency,
+    String transactions,
+    String adjustments,
+  );
+
+  /// No description provided for @reportsNoBalanceChangeMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'本月还没有交易或余额调整'**
+  String get reportsNoBalanceChangeMessage;
+
   /// No description provided for @settingsSignedOutLabel.
   ///
   /// In zh, this message translates to:
@@ -1803,6 +2059,54 @@ abstract class AppLocalizations {
   /// **'数据与隐私'**
   String get settingsDataPrivacySection;
 
+  /// No description provided for @settingsCloudSyncTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端同步'**
+  String get settingsCloudSyncTitle;
+
+  /// No description provided for @settingsSyncStatusLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取本地同步状态'**
+  String get settingsSyncStatusLoading;
+
+  /// No description provided for @settingsSyncStatusWithPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'{status} · {count} 项待同步'**
+  String settingsSyncStatusWithPending(String status, int count);
+
+  /// No description provided for @settingsCloudIdentityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'跨设备与家庭协作'**
+  String get settingsCloudIdentityTitle;
+
+  /// No description provided for @settingsCloudIdentitySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'为当前本地账本启用匿名云端身份'**
+  String get settingsCloudIdentitySubtitle;
+
+  /// No description provided for @settingsCloudIdentityUnavailableSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Firebase 尚未配置，本地功能不受影响'**
+  String get settingsCloudIdentityUnavailableSubtitle;
+
+  /// No description provided for @settingsCloudIdentityEnabledMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端身份已启用，现有本地变更将在同步时上传'**
+  String get settingsCloudIdentityEnabledMessage;
+
+  /// No description provided for @settingsCloudIdentityFailedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端身份启用失败，本地账本未受影响'**
+  String get settingsCloudIdentityFailedMessage;
+
   /// No description provided for @settingsUsageSection.
   ///
   /// In zh, this message translates to:
@@ -1839,6 +2143,12 @@ abstract class AppLocalizations {
   /// **'Firebase AI 尚未配置，不会自动写入交易'**
   String get settingsOcrUnavailableSubtitle;
 
+  /// No description provided for @settingsOcrAvailableSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'可识别图片/PDF并预填，保存前必须人工确认'**
+  String get settingsOcrAvailableSubtitle;
+
   /// No description provided for @settingsRequiresFirebaseLabel.
   ///
   /// In zh, this message translates to:
@@ -1850,6 +2160,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'Firebase 项目尚未配置。OCR 启用后也只会预填表单，必须由您检查并手动保存。'**
   String get settingsOcrConfigurationMessage;
+
+  /// No description provided for @settingsOcrAvailableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'在记账表单添加图片或 PDF 后，点击识别按钮即可结构化预填。识别结果不会自动保存，低可信度字段会明确提示复核。'**
+  String get settingsOcrAvailableMessage;
 
   /// No description provided for @settingsBankSyncTitle.
   ///
@@ -1965,6 +2281,24 @@ abstract class AppLocalizations {
   /// **'已保存这笔记账'**
   String get entrySavedSnackbar;
 
+  /// No description provided for @entryUpdatedSnackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新这笔记账'**
+  String get entryUpdatedSnackbar;
+
+  /// No description provided for @entrySaveFailedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败：{error}'**
+  String entrySaveFailedMessage(String error);
+
+  /// No description provided for @entryTransferScopeMismatchMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人账户与共同账户不能直接互转，以免家庭同步泄漏私有账户信息'**
+  String get entryTransferScopeMismatchMessage;
+
   /// No description provided for @entryAccountCurrencyMismatchError.
   ///
   /// In zh, this message translates to:
@@ -1976,6 +2310,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'记一笔'**
   String get entrySheetTitle;
+
+  /// No description provided for @entryEditSheetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑记账'**
+  String get entryEditSheetTitle;
 
   /// No description provided for @entryCategoryFieldLabel.
   ///
@@ -2078,6 +2418,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有账户余额'**
   String get homeNoAccountsBalanceMessage;
+
+  /// No description provided for @transactionActionsTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易操作'**
+  String get transactionActionsTooltip;
+
+  /// No description provided for @transactionEditAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get transactionEditAction;
+
+  /// No description provided for @transactionDeleteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get transactionDeleteAction;
+
+  /// No description provided for @transactionDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除交易'**
+  String get transactionDeleteConfirmTitle;
+
+  /// No description provided for @transactionDeleteConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后会同步恢复受影响账户的余额，确定继续吗？'**
+  String get transactionDeleteConfirmMessage;
+
+  /// No description provided for @transactionDeletedSnackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易已删除，账户余额已恢复'**
+  String get transactionDeletedSnackbar;
+
+  /// No description provided for @transactionDeleteFailedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败：{error}'**
+  String transactionDeleteFailedMessage(String error);
 
   /// No description provided for @seedAccountCash.
   ///
@@ -2343,6 +2725,18 @@ abstract class AppLocalizations {
   /// **'登录未完成，请检查网络或 Firebase 配置后重试'**
   String get loginFailedGeneric;
 
+  /// No description provided for @loginFirebaseUnavailableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'Firebase 项目尚未配置，云端登录暂不可用；您仍可先离线使用'**
+  String get loginFirebaseUnavailableMessage;
+
+  /// No description provided for @loginAccountConflictMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'该登录方式已属于另一个账号，本地账本未被覆盖；请先确认账号合并方式'**
+  String get loginAccountConflictMessage;
+
   /// No description provided for @accountLocalOperatorLabel.
   ///
   /// In zh, this message translates to:
@@ -2376,7 +2770,7 @@ abstract class AppLocalizations {
   /// No description provided for @structuredBackupDescription.
   ///
   /// In zh, this message translates to:
-  /// **'完整备份包含账户、分类、流水、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移。'**
+  /// **'完整备份包含账户、分类、流水、附件、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移和恢复。'**
   String get structuredBackupDescription;
 
   /// No description provided for @structuredBackupButton.
@@ -2384,6 +2778,468 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导出完整结构化备份'**
   String get structuredBackupButton;
+
+  /// No description provided for @structuredBackupSelectRestoreButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 JSON 备份恢复'**
+  String get structuredBackupSelectRestoreButton;
+
+  /// No description provided for @structuredBackupFileTypeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'记账结构化备份'**
+  String get structuredBackupFileTypeLabel;
+
+  /// No description provided for @structuredBackupInvalidMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'该文件不是有效或受支持的记账备份'**
+  String get structuredBackupInvalidMessage;
+
+  /// No description provided for @structuredBackupPreviewSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'校验通过：{accounts} 个账户、{transactions} 笔交易、{attachments} 个附件、{budgets} 个预算、{adjustments} 条余额审计'**
+  String structuredBackupPreviewSummary(
+    int accounts,
+    int transactions,
+    int attachments,
+    int budgets,
+    int adjustments,
+  );
+
+  /// No description provided for @structuredBackupRestoreButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复此备份'**
+  String get structuredBackupRestoreButton;
+
+  /// No description provided for @structuredBackupRestoreConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'替换全部本地数据'**
+  String get structuredBackupRestoreConfirmTitle;
+
+  /// No description provided for @structuredBackupRestoreConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复会删除当前本地账本并替换成所选备份。该操作无法直接撤销，请先确认当前数据已经另行备份。'**
+  String get structuredBackupRestoreConfirmMessage;
+
+  /// No description provided for @structuredBackupRestoreConfirmButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认替换'**
+  String get structuredBackupRestoreConfirmButton;
+
+  /// No description provided for @structuredBackupRestoreSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'结构化备份已恢复'**
+  String get structuredBackupRestoreSuccess;
+
+  /// No description provided for @weChatFileShareButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送文件到微信'**
+  String get weChatFileShareButton;
+
+  /// No description provided for @weChatFileShareUnavailableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信尚未配置、SDK 注册失败或设备未安装微信，请继续使用系统分享'**
+  String get weChatFileShareUnavailableMessage;
+
+  /// No description provided for @weChatFileShareLaunchFailedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信未接受文件分享请求，请继续使用系统分享'**
+  String get weChatFileShareLaunchFailedMessage;
+
+  /// No description provided for @syncStatusTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端同步'**
+  String get syncStatusTitle;
+
+  /// No description provided for @syncNowButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即同步'**
+  String get syncNowButton;
+
+  /// No description provided for @syncRetryButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试失败项'**
+  String get syncRetryButton;
+
+  /// No description provided for @syncStatusUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端未配置，本地功能可正常使用'**
+  String get syncStatusUnavailable;
+
+  /// No description provided for @syncStatusLocalOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前为纯本地账本，尚未启用云端身份'**
+  String get syncStatusLocalOnly;
+
+  /// No description provided for @syncStatusOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络不可用，变更已在本地排队'**
+  String get syncStatusOffline;
+
+  /// No description provided for @syncStatusQueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'变更已保存在本地，等待上传'**
+  String get syncStatusQueued;
+
+  /// No description provided for @syncStatusIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成同步'**
+  String get syncStatusIdle;
+
+  /// No description provided for @syncStatusSyncing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在同步'**
+  String get syncStatusSyncing;
+
+  /// No description provided for @syncStatusConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'存在需要确认的版本冲突'**
+  String get syncStatusConflict;
+
+  /// No description provided for @syncStatusError.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步失败，数据仍保留在本地'**
+  String get syncStatusError;
+
+  /// No description provided for @syncPendingCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项待同步'**
+  String syncPendingCount(int count);
+
+  /// No description provided for @syncConflictCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项冲突'**
+  String syncConflictCount(int count);
+
+  /// No description provided for @syncLastErrorGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近一次同步失败，数据仍保留在本地'**
+  String get syncLastErrorGeneric;
+
+  /// No description provided for @syncConflictsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理冲突'**
+  String get syncConflictsTitle;
+
+  /// No description provided for @syncNoConflicts.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有待处理冲突'**
+  String get syncNoConflicts;
+
+  /// No description provided for @syncConflictEntity.
+  ///
+  /// In zh, this message translates to:
+  /// **'{type} · {id}'**
+  String syncConflictEntity(String type, String id);
+
+  /// No description provided for @syncKeepLocalButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留本地版本'**
+  String get syncKeepLocalButton;
+
+  /// No description provided for @syncUseRemoteButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用云端版本'**
+  String get syncUseRemoteButton;
+
+  /// No description provided for @syncEntityAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'账户'**
+  String get syncEntityAccount;
+
+  /// No description provided for @syncEntityCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get syncEntityCategory;
+
+  /// No description provided for @syncEntitySubcategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'二级分类'**
+  String get syncEntitySubcategory;
+
+  /// No description provided for @syncEntityTransaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易'**
+  String get syncEntityTransaction;
+
+  /// No description provided for @syncEntityAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'附件'**
+  String get syncEntityAttachment;
+
+  /// No description provided for @syncEntityBudget.
+  ///
+  /// In zh, this message translates to:
+  /// **'预算'**
+  String get syncEntityBudget;
+
+  /// No description provided for @syncEntityBalanceAdjustment.
+  ///
+  /// In zh, this message translates to:
+  /// **'余额审计'**
+  String get syncEntityBalanceAdjustment;
+
+  /// No description provided for @syncEntityTransactionTemplate.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易模板'**
+  String get syncEntityTransactionTemplate;
+
+  /// No description provided for @syncEntityCashFlowRule.
+  ///
+  /// In zh, this message translates to:
+  /// **'现金流规则'**
+  String get syncEntityCashFlowRule;
+
+  /// No description provided for @syncEntityFullLedger.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整账本'**
+  String get syncEntityFullLedger;
+
+  /// No description provided for @syncActionFailedGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步操作失败，请稍后重试'**
+  String get syncActionFailedGeneric;
+
+  /// No description provided for @accountSharedOfflineMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'未加入云端家庭时，共同账户只保存在本机；创建或加入家庭后才会同步给成员。'**
+  String get accountSharedOfflineMessage;
+
+  /// No description provided for @familyCloudCollaborationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'家庭云端协作'**
+  String get familyCloudCollaborationTitle;
+
+  /// No description provided for @familyFirebaseUnavailableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'Firebase 尚未配置，家庭邀请和成员同步不可用；本地个人记账、共同账户和导入导出仍可正常使用。'**
+  String get familyFirebaseUnavailableMessage;
+
+  /// No description provided for @familyCloudIdentityRequiredMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'先启用云端身份，才能创建或加入家庭；现有本地账本不会被覆盖。'**
+  String get familyCloudIdentityRequiredMessage;
+
+  /// No description provided for @familyEnableCloudIdentityAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用云端身份'**
+  String get familyEnableCloudIdentityAction;
+
+  /// No description provided for @familyUnknownErrorMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'家庭操作未完成，请稍后重试'**
+  String get familyUnknownErrorMessage;
+
+  /// No description provided for @familyInviteInvalidMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码无效或不存在'**
+  String get familyInviteInvalidMessage;
+
+  /// No description provided for @familyInviteExpiredMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码已过期'**
+  String get familyInviteExpiredMessage;
+
+  /// No description provided for @familyInviteUsedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码已被使用'**
+  String get familyInviteUsedMessage;
+
+  /// No description provided for @familyInviteRevokedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码已撤销'**
+  String get familyInviteRevokedMessage;
+
+  /// No description provided for @familyPermissionDeniedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前成员没有执行此操作的权限'**
+  String get familyPermissionDeniedMessage;
+
+  /// No description provided for @familyAlreadyJoinedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号已经加入一个家庭'**
+  String get familyAlreadyJoinedMessage;
+
+  /// No description provided for @familyNotFoundMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'家庭或成员记录不存在'**
+  String get familyNotFoundMessage;
+
+  /// No description provided for @familyNoHouseholdTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未加入家庭'**
+  String get familyNoHouseholdTitle;
+
+  /// No description provided for @familyNoHouseholdMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'你可以创建一个家庭成为所有者，或使用一次性邀请码加入现有家庭。'**
+  String get familyNoHouseholdMessage;
+
+  /// No description provided for @familyCreateAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建家庭'**
+  String get familyCreateAction;
+
+  /// No description provided for @familyJoinAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入家庭'**
+  String get familyJoinAction;
+
+  /// No description provided for @familyCreateDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建家庭'**
+  String get familyCreateDialogTitle;
+
+  /// No description provided for @familyHouseholdNameFieldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'家庭名称'**
+  String get familyHouseholdNameFieldLabel;
+
+  /// No description provided for @familyCreatedSnackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已创建「{name}」'**
+  String familyCreatedSnackbar(String name);
+
+  /// No description provided for @familyJoinDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用邀请码加入'**
+  String get familyJoinDialogTitle;
+
+  /// No description provided for @familyInviteCodeFieldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次性邀请码'**
+  String get familyInviteCodeFieldLabel;
+
+  /// No description provided for @familyJoinedSnackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入「{name}」'**
+  String familyJoinedSnackbar(String name);
+
+  /// No description provided for @familyMemberCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 位成员'**
+  String familyMemberCount(int count);
+
+  /// No description provided for @familyMembersTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'家庭成员'**
+  String get familyMembersTitle;
+
+  /// No description provided for @familyRoleOwner.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有者'**
+  String get familyRoleOwner;
+
+  /// No description provided for @familyRoleMember.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员'**
+  String get familyRoleMember;
+
+  /// No description provided for @familyCreateInviteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建一次性邀请'**
+  String get familyCreateInviteAction;
+
+  /// No description provided for @familyInviteCreatedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请已创建'**
+  String get familyInviteCreatedTitle;
+
+  /// No description provided for @familyInviteCreatedDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'将下面的邀请码发给一位家庭成员。邀请码仅可成功使用一次。'**
+  String get familyInviteCreatedDescription;
+
+  /// No description provided for @familyInviteExpiresAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效期至 {date}'**
+  String familyInviteExpiresAt(String date);
+
+  /// No description provided for @familyRevokeInviteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即撤销'**
+  String get familyRevokeInviteAction;
+
+  /// No description provided for @familyInviteDoneAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get familyInviteDoneAction;
+
+  /// No description provided for @familyInviteRevokedSnackbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请已撤销'**
+  String get familyInviteRevokedSnackbar;
 }
 
 class _AppLocalizationsDelegate

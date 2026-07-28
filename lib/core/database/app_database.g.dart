@@ -80,6 +80,17 @@ class $AccountsTable extends Accounts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> archivedAt = GeneratedColumn<DateTime>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -100,6 +111,7 @@ class $AccountsTable extends Accounts
     balance,
     ownerType,
     ownerUid,
+    archivedAt,
     createdAt,
   ];
   @override
@@ -168,6 +180,12 @@ class $AccountsTable extends Accounts
         ownerUid.isAcceptableOrUnknown(data['owner_uid']!, _ownerUidMeta),
       );
     }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -213,6 +231,10 @@ class $AccountsTable extends Accounts
         DriftSqlType.string,
         data['${effectivePrefix}owner_uid'],
       ),
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}archived_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -234,6 +256,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final double balance;
   final String ownerType;
   final String? ownerUid;
+  final DateTime? archivedAt;
   final DateTime createdAt;
   const AccountRow({
     required this.id,
@@ -243,6 +266,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     required this.balance,
     required this.ownerType,
     this.ownerUid,
+    this.archivedAt,
     required this.createdAt,
   });
   @override
@@ -256,6 +280,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     map['owner_type'] = Variable<String>(ownerType);
     if (!nullToAbsent || ownerUid != null) {
       map['owner_uid'] = Variable<String>(ownerUid);
+    }
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<DateTime>(archivedAt);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -272,6 +299,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       ownerUid: ownerUid == null && nullToAbsent
           ? const Value.absent()
           : Value(ownerUid),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
       createdAt: Value(createdAt),
     );
   }
@@ -289,6 +319,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       balance: serializer.fromJson<double>(json['balance']),
       ownerType: serializer.fromJson<String>(json['ownerType']),
       ownerUid: serializer.fromJson<String?>(json['ownerUid']),
+      archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -303,6 +334,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'balance': serializer.toJson<double>(balance),
       'ownerType': serializer.toJson<String>(ownerType),
       'ownerUid': serializer.toJson<String?>(ownerUid),
+      'archivedAt': serializer.toJson<DateTime?>(archivedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -315,6 +347,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     double? balance,
     String? ownerType,
     Value<String?> ownerUid = const Value.absent(),
+    Value<DateTime?> archivedAt = const Value.absent(),
     DateTime? createdAt,
   }) => AccountRow(
     id: id ?? this.id,
@@ -324,6 +357,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     balance: balance ?? this.balance,
     ownerType: ownerType ?? this.ownerType,
     ownerUid: ownerUid.present ? ownerUid.value : this.ownerUid,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     createdAt: createdAt ?? this.createdAt,
   );
   AccountRow copyWithCompanion(AccountsCompanion data) {
@@ -337,6 +371,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       balance: data.balance.present ? data.balance.value : this.balance,
       ownerType: data.ownerType.present ? data.ownerType.value : this.ownerType,
       ownerUid: data.ownerUid.present ? data.ownerUid.value : this.ownerUid,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -351,6 +388,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('balance: $balance, ')
           ..write('ownerType: $ownerType, ')
           ..write('ownerUid: $ownerUid, ')
+          ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -365,6 +403,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     balance,
     ownerType,
     ownerUid,
+    archivedAt,
     createdAt,
   );
   @override
@@ -378,6 +417,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.balance == this.balance &&
           other.ownerType == this.ownerType &&
           other.ownerUid == this.ownerUid &&
+          other.archivedAt == this.archivedAt &&
           other.createdAt == this.createdAt);
 }
 
@@ -389,6 +429,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   final Value<double> balance;
   final Value<String> ownerType;
   final Value<String?> ownerUid;
+  final Value<DateTime?> archivedAt;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const AccountsCompanion({
@@ -399,6 +440,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     this.balance = const Value.absent(),
     this.ownerType = const Value.absent(),
     this.ownerUid = const Value.absent(),
+    this.archivedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -410,6 +452,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     required double balance,
     required String ownerType,
     this.ownerUid = const Value.absent(),
+    this.archivedAt = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -427,6 +470,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Expression<double>? balance,
     Expression<String>? ownerType,
     Expression<String>? ownerUid,
+    Expression<DateTime>? archivedAt,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -438,6 +482,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       if (balance != null) 'balance': balance,
       if (ownerType != null) 'owner_type': ownerType,
       if (ownerUid != null) 'owner_uid': ownerUid,
+      if (archivedAt != null) 'archived_at': archivedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -451,6 +496,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Value<double>? balance,
     Value<String>? ownerType,
     Value<String?>? ownerUid,
+    Value<DateTime?>? archivedAt,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -462,6 +508,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       balance: balance ?? this.balance,
       ownerType: ownerType ?? this.ownerType,
       ownerUid: ownerUid ?? this.ownerUid,
+      archivedAt: archivedAt ?? this.archivedAt,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -491,6 +538,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     if (ownerUid.present) {
       map['owner_uid'] = Variable<String>(ownerUid.value);
     }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<DateTime>(archivedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -510,6 +560,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
           ..write('balance: $balance, ')
           ..write('ownerType: $ownerType, ')
           ..write('ownerUid: $ownerUid, ')
+          ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1113,6 +1164,16 @@ class $TransactionsTableTable extends TransactionsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('settled'),
+  );
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
   late final GeneratedColumn<double> amount = GeneratedColumn<double>(
@@ -1246,6 +1307,7 @@ class $TransactionsTableTable extends TransactionsTable
   List<GeneratedColumn> get $columns => [
     id,
     type,
+    status,
     amount,
     currencyCode,
     categoryId,
@@ -1282,6 +1344,12 @@ class $TransactionsTableTable extends TransactionsTable
       );
     } else if (isInserting) {
       context.missing(_typeMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
     }
     if (data.containsKey('amount')) {
       context.handle(
@@ -1386,6 +1454,10 @@ class $TransactionsTableTable extends TransactionsTable
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
       amount: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}amount'],
@@ -1442,6 +1514,7 @@ class $TransactionsTableTable extends TransactionsTable
 class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String id;
   final String type;
+  final String status;
   final double amount;
   final String currencyCode;
   final String? categoryId;
@@ -1456,6 +1529,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   const TransactionRow({
     required this.id,
     required this.type,
+    required this.status,
     required this.amount,
     required this.currencyCode,
     this.categoryId,
@@ -1473,6 +1547,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['type'] = Variable<String>(type);
+    map['status'] = Variable<String>(status);
     map['amount'] = Variable<double>(amount);
     map['currency_code'] = Variable<String>(currencyCode);
     if (!nullToAbsent || categoryId != null) {
@@ -1505,6 +1580,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     return TransactionsTableCompanion(
       id: Value(id),
       type: Value(type),
+      status: Value(status),
       amount: Value(amount),
       currencyCode: Value(currencyCode),
       categoryId: categoryId == null && nullToAbsent
@@ -1539,6 +1615,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     return TransactionRow(
       id: serializer.fromJson<String>(json['id']),
       type: serializer.fromJson<String>(json['type']),
+      status: serializer.fromJson<String>(json['status']),
       amount: serializer.fromJson<double>(json['amount']),
       currencyCode: serializer.fromJson<String>(json['currencyCode']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
@@ -1558,6 +1635,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'type': serializer.toJson<String>(type),
+      'status': serializer.toJson<String>(status),
       'amount': serializer.toJson<double>(amount),
       'currencyCode': serializer.toJson<String>(currencyCode),
       'categoryId': serializer.toJson<String?>(categoryId),
@@ -1575,6 +1653,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   TransactionRow copyWith({
     String? id,
     String? type,
+    String? status,
     double? amount,
     String? currencyCode,
     Value<String?> categoryId = const Value.absent(),
@@ -1589,6 +1668,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   }) => TransactionRow(
     id: id ?? this.id,
     type: type ?? this.type,
+    status: status ?? this.status,
     amount: amount ?? this.amount,
     currencyCode: currencyCode ?? this.currencyCode,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
@@ -1609,6 +1689,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     return TransactionRow(
       id: data.id.present ? data.id.value : this.id,
       type: data.type.present ? data.type.value : this.type,
+      status: data.status.present ? data.status.value : this.status,
       amount: data.amount.present ? data.amount.value : this.amount,
       currencyCode: data.currencyCode.present
           ? data.currencyCode.value
@@ -1640,6 +1721,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     return (StringBuffer('TransactionRow(')
           ..write('id: $id, ')
           ..write('type: $type, ')
+          ..write('status: $status, ')
           ..write('amount: $amount, ')
           ..write('currencyCode: $currencyCode, ')
           ..write('categoryId: $categoryId, ')
@@ -1659,6 +1741,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   int get hashCode => Object.hash(
     id,
     type,
+    status,
     amount,
     currencyCode,
     categoryId,
@@ -1677,6 +1760,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       (other is TransactionRow &&
           other.id == this.id &&
           other.type == this.type &&
+          other.status == this.status &&
           other.amount == this.amount &&
           other.currencyCode == this.currencyCode &&
           other.categoryId == this.categoryId &&
@@ -1693,6 +1777,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
 class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String> id;
   final Value<String> type;
+  final Value<String> status;
   final Value<double> amount;
   final Value<String> currencyCode;
   final Value<String?> categoryId;
@@ -1708,6 +1793,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
   const TransactionsTableCompanion({
     this.id = const Value.absent(),
     this.type = const Value.absent(),
+    this.status = const Value.absent(),
     this.amount = const Value.absent(),
     this.currencyCode = const Value.absent(),
     this.categoryId = const Value.absent(),
@@ -1724,6 +1810,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
   TransactionsTableCompanion.insert({
     required String id,
     required String type,
+    this.status = const Value.absent(),
     required double amount,
     required String currencyCode,
     this.categoryId = const Value.absent(),
@@ -1745,6 +1832,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
   static Insertable<TransactionRow> custom({
     Expression<String>? id,
     Expression<String>? type,
+    Expression<String>? status,
     Expression<double>? amount,
     Expression<String>? currencyCode,
     Expression<String>? categoryId,
@@ -1761,6 +1849,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (type != null) 'type': type,
+      if (status != null) 'status': status,
       if (amount != null) 'amount': amount,
       if (currencyCode != null) 'currency_code': currencyCode,
       if (categoryId != null) 'category_id': categoryId,
@@ -1779,6 +1868,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
   TransactionsTableCompanion copyWith({
     Value<String>? id,
     Value<String>? type,
+    Value<String>? status,
     Value<double>? amount,
     Value<String>? currencyCode,
     Value<String?>? categoryId,
@@ -1795,6 +1885,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     return TransactionsTableCompanion(
       id: id ?? this.id,
       type: type ?? this.type,
+      status: status ?? this.status,
       amount: amount ?? this.amount,
       currencyCode: currencyCode ?? this.currencyCode,
       categoryId: categoryId ?? this.categoryId,
@@ -1818,6 +1909,9 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
     }
     if (amount.present) {
       map['amount'] = Variable<double>(amount.value);
@@ -1863,6 +1957,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     return (StringBuffer('TransactionsTableCompanion(')
           ..write('id: $id, ')
           ..write('type: $type, ')
+          ..write('status: $status, ')
           ..write('amount: $amount, ')
           ..write('currencyCode: $currencyCode, ')
           ..write('categoryId: $categoryId, ')
@@ -1873,6 +1968,491 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('note: $note, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('importBatchId: $importBatchId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TransactionAttachmentsTable extends TransactionAttachments
+    with TableInfo<$TransactionAttachmentsTable, TransactionAttachmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransactionAttachmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES transactions_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ocrCandidateJsonMeta = const VerificationMeta(
+    'ocrCandidateJson',
+  );
+  @override
+  late final GeneratedColumn<String> ocrCandidateJson = GeneratedColumn<String>(
+    'ocr_candidate_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    transactionId,
+    fileName,
+    mimeType,
+    bytes,
+    ocrCandidateJson,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transaction_attachments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransactionAttachmentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeTypeMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    if (data.containsKey('ocr_candidate_json')) {
+      context.handle(
+        _ocrCandidateJsonMeta,
+        ocrCandidateJson.isAcceptableOrUnknown(
+          data['ocr_candidate_json']!,
+          _ocrCandidateJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TransactionAttachmentRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransactionAttachmentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}bytes'],
+      )!,
+      ocrCandidateJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ocr_candidate_json'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TransactionAttachmentsTable createAlias(String alias) {
+    return $TransactionAttachmentsTable(attachedDatabase, alias);
+  }
+}
+
+class TransactionAttachmentRow extends DataClass
+    implements Insertable<TransactionAttachmentRow> {
+  final String id;
+  final String transactionId;
+  final String fileName;
+  final String mimeType;
+  final Uint8List bytes;
+  final String? ocrCandidateJson;
+  final DateTime createdAt;
+  const TransactionAttachmentRow({
+    required this.id,
+    required this.transactionId,
+    required this.fileName,
+    required this.mimeType,
+    required this.bytes,
+    this.ocrCandidateJson,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['transaction_id'] = Variable<String>(transactionId);
+    map['file_name'] = Variable<String>(fileName);
+    map['mime_type'] = Variable<String>(mimeType);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    if (!nullToAbsent || ocrCandidateJson != null) {
+      map['ocr_candidate_json'] = Variable<String>(ocrCandidateJson);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TransactionAttachmentsCompanion toCompanion(bool nullToAbsent) {
+    return TransactionAttachmentsCompanion(
+      id: Value(id),
+      transactionId: Value(transactionId),
+      fileName: Value(fileName),
+      mimeType: Value(mimeType),
+      bytes: Value(bytes),
+      ocrCandidateJson: ocrCandidateJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ocrCandidateJson),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TransactionAttachmentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransactionAttachmentRow(
+      id: serializer.fromJson<String>(json['id']),
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+      ocrCandidateJson: serializer.fromJson<String?>(json['ocrCandidateJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'transactionId': serializer.toJson<String>(transactionId),
+      'fileName': serializer.toJson<String>(fileName),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+      'ocrCandidateJson': serializer.toJson<String?>(ocrCandidateJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TransactionAttachmentRow copyWith({
+    String? id,
+    String? transactionId,
+    String? fileName,
+    String? mimeType,
+    Uint8List? bytes,
+    Value<String?> ocrCandidateJson = const Value.absent(),
+    DateTime? createdAt,
+  }) => TransactionAttachmentRow(
+    id: id ?? this.id,
+    transactionId: transactionId ?? this.transactionId,
+    fileName: fileName ?? this.fileName,
+    mimeType: mimeType ?? this.mimeType,
+    bytes: bytes ?? this.bytes,
+    ocrCandidateJson: ocrCandidateJson.present
+        ? ocrCandidateJson.value
+        : this.ocrCandidateJson,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TransactionAttachmentRow copyWithCompanion(
+    TransactionAttachmentsCompanion data,
+  ) {
+    return TransactionAttachmentRow(
+      id: data.id.present ? data.id.value : this.id,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+      ocrCandidateJson: data.ocrCandidateJson.present
+          ? data.ocrCandidateJson.value
+          : this.ocrCandidateJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionAttachmentRow(')
+          ..write('id: $id, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('bytes: $bytes, ')
+          ..write('ocrCandidateJson: $ocrCandidateJson, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    transactionId,
+    fileName,
+    mimeType,
+    $driftBlobEquality.hash(bytes),
+    ocrCandidateJson,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransactionAttachmentRow &&
+          other.id == this.id &&
+          other.transactionId == this.transactionId &&
+          other.fileName == this.fileName &&
+          other.mimeType == this.mimeType &&
+          $driftBlobEquality.equals(other.bytes, this.bytes) &&
+          other.ocrCandidateJson == this.ocrCandidateJson &&
+          other.createdAt == this.createdAt);
+}
+
+class TransactionAttachmentsCompanion
+    extends UpdateCompanion<TransactionAttachmentRow> {
+  final Value<String> id;
+  final Value<String> transactionId;
+  final Value<String> fileName;
+  final Value<String> mimeType;
+  final Value<Uint8List> bytes;
+  final Value<String?> ocrCandidateJson;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TransactionAttachmentsCompanion({
+    this.id = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.ocrCandidateJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TransactionAttachmentsCompanion.insert({
+    required String id,
+    required String transactionId,
+    required String fileName,
+    required String mimeType,
+    required Uint8List bytes,
+    this.ocrCandidateJson = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       transactionId = Value(transactionId),
+       fileName = Value(fileName),
+       mimeType = Value(mimeType),
+       bytes = Value(bytes),
+       createdAt = Value(createdAt);
+  static Insertable<TransactionAttachmentRow> custom({
+    Expression<String>? id,
+    Expression<String>? transactionId,
+    Expression<String>? fileName,
+    Expression<String>? mimeType,
+    Expression<Uint8List>? bytes,
+    Expression<String>? ocrCandidateJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (fileName != null) 'file_name': fileName,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (bytes != null) 'bytes': bytes,
+      if (ocrCandidateJson != null) 'ocr_candidate_json': ocrCandidateJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TransactionAttachmentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? transactionId,
+    Value<String>? fileName,
+    Value<String>? mimeType,
+    Value<Uint8List>? bytes,
+    Value<String?>? ocrCandidateJson,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return TransactionAttachmentsCompanion(
+      id: id ?? this.id,
+      transactionId: transactionId ?? this.transactionId,
+      fileName: fileName ?? this.fileName,
+      mimeType: mimeType ?? this.mimeType,
+      bytes: bytes ?? this.bytes,
+      ocrCandidateJson: ocrCandidateJson ?? this.ocrCandidateJson,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (ocrCandidateJson.present) {
+      map['ocr_candidate_json'] = Variable<String>(ocrCandidateJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionAttachmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('bytes: $bytes, ')
+          ..write('ocrCandidateJson: $ocrCandidateJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1919,6 +2499,18 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _currencyCodeMeta = const VerificationMeta(
+    'currencyCode',
+  );
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+    'currency_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('CNY'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1935,6 +2527,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     id,
     categoryId,
     amountLimit,
+    currencyCode,
     createdAt,
   ];
   @override
@@ -1973,6 +2566,15 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     } else if (isInserting) {
       context.missing(_amountLimitMeta);
     }
+    if (data.containsKey('currency_code')) {
+      context.handle(
+        _currencyCodeMeta,
+        currencyCode.isAcceptableOrUnknown(
+          data['currency_code']!,
+          _currencyCodeMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2006,6 +2608,10 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
         DriftSqlType.double,
         data['${effectivePrefix}amount_limit'],
       )!,
+      currencyCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency_code'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2023,11 +2629,13 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   final String id;
   final String categoryId;
   final double amountLimit;
+  final String currencyCode;
   final DateTime createdAt;
   const BudgetRow({
     required this.id,
     required this.categoryId,
     required this.amountLimit,
+    required this.currencyCode,
     required this.createdAt,
   });
   @override
@@ -2036,6 +2644,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     map['id'] = Variable<String>(id);
     map['category_id'] = Variable<String>(categoryId);
     map['amount_limit'] = Variable<double>(amountLimit);
+    map['currency_code'] = Variable<String>(currencyCode);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2045,6 +2654,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       id: Value(id),
       categoryId: Value(categoryId),
       amountLimit: Value(amountLimit),
+      currencyCode: Value(currencyCode),
       createdAt: Value(createdAt),
     );
   }
@@ -2058,6 +2668,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       id: serializer.fromJson<String>(json['id']),
       categoryId: serializer.fromJson<String>(json['categoryId']),
       amountLimit: serializer.fromJson<double>(json['amountLimit']),
+      currencyCode: serializer.fromJson<String>(json['currencyCode']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2068,6 +2679,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       'id': serializer.toJson<String>(id),
       'categoryId': serializer.toJson<String>(categoryId),
       'amountLimit': serializer.toJson<double>(amountLimit),
+      'currencyCode': serializer.toJson<String>(currencyCode),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2076,11 +2688,13 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     String? id,
     String? categoryId,
     double? amountLimit,
+    String? currencyCode,
     DateTime? createdAt,
   }) => BudgetRow(
     id: id ?? this.id,
     categoryId: categoryId ?? this.categoryId,
     amountLimit: amountLimit ?? this.amountLimit,
+    currencyCode: currencyCode ?? this.currencyCode,
     createdAt: createdAt ?? this.createdAt,
   );
   BudgetRow copyWithCompanion(BudgetsCompanion data) {
@@ -2092,6 +2706,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       amountLimit: data.amountLimit.present
           ? data.amountLimit.value
           : this.amountLimit,
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2102,13 +2719,15 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           ..write('id: $id, ')
           ..write('categoryId: $categoryId, ')
           ..write('amountLimit: $amountLimit, ')
+          ..write('currencyCode: $currencyCode, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, categoryId, amountLimit, createdAt);
+  int get hashCode =>
+      Object.hash(id, categoryId, amountLimit, currencyCode, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2116,6 +2735,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           other.id == this.id &&
           other.categoryId == this.categoryId &&
           other.amountLimit == this.amountLimit &&
+          other.currencyCode == this.currencyCode &&
           other.createdAt == this.createdAt);
 }
 
@@ -2123,12 +2743,14 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   final Value<String> id;
   final Value<String> categoryId;
   final Value<double> amountLimit;
+  final Value<String> currencyCode;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const BudgetsCompanion({
     this.id = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.amountLimit = const Value.absent(),
+    this.currencyCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2136,6 +2758,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     required String id,
     required String categoryId,
     required double amountLimit,
+    this.currencyCode = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2146,6 +2769,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Expression<String>? id,
     Expression<String>? categoryId,
     Expression<double>? amountLimit,
+    Expression<String>? currencyCode,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -2153,6 +2777,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       if (id != null) 'id': id,
       if (categoryId != null) 'category_id': categoryId,
       if (amountLimit != null) 'amount_limit': amountLimit,
+      if (currencyCode != null) 'currency_code': currencyCode,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2162,6 +2787,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Value<String>? id,
     Value<String>? categoryId,
     Value<double>? amountLimit,
+    Value<String>? currencyCode,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -2169,6 +2795,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       id: id ?? this.id,
       categoryId: categoryId ?? this.categoryId,
       amountLimit: amountLimit ?? this.amountLimit,
+      currencyCode: currencyCode ?? this.currencyCode,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2186,6 +2813,9 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     if (amountLimit.present) {
       map['amount_limit'] = Variable<double>(amountLimit.value);
     }
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2201,6 +2831,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
           ..write('id: $id, ')
           ..write('categoryId: $categoryId, ')
           ..write('amountLimit: $amountLimit, ')
+          ..write('currencyCode: $currencyCode, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2270,6 +2901,18 @@ class $BalanceAdjustmentsTable extends BalanceAdjustments
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _currencyCodeMeta = const VerificationMeta(
+    'currencyCode',
+  );
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+    'currency_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('CNY'),
+  );
   static const VerificationMeta _operatorLabelMeta = const VerificationMeta(
     'operatorLabel',
   );
@@ -2280,6 +2923,17 @@ class $BalanceAdjustmentsTable extends BalanceAdjustments
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operatorUidMeta = const VerificationMeta(
+    'operatorUid',
+  );
+  @override
+  late final GeneratedColumn<String> operatorUid = GeneratedColumn<String>(
+    'operator_uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
@@ -2308,7 +2962,9 @@ class $BalanceAdjustmentsTable extends BalanceAdjustments
     previousBalance,
     newBalance,
     deltaAmount,
+    currencyCode,
     operatorLabel,
+    operatorUid,
     note,
     adjustedAt,
   ];
@@ -2367,6 +3023,15 @@ class $BalanceAdjustmentsTable extends BalanceAdjustments
     } else if (isInserting) {
       context.missing(_deltaAmountMeta);
     }
+    if (data.containsKey('currency_code')) {
+      context.handle(
+        _currencyCodeMeta,
+        currencyCode.isAcceptableOrUnknown(
+          data['currency_code']!,
+          _currencyCodeMeta,
+        ),
+      );
+    }
     if (data.containsKey('operator_label')) {
       context.handle(
         _operatorLabelMeta,
@@ -2377,6 +3042,15 @@ class $BalanceAdjustmentsTable extends BalanceAdjustments
       );
     } else if (isInserting) {
       context.missing(_operatorLabelMeta);
+    }
+    if (data.containsKey('operator_uid')) {
+      context.handle(
+        _operatorUidMeta,
+        operatorUid.isAcceptableOrUnknown(
+          data['operator_uid']!,
+          _operatorUidMeta,
+        ),
+      );
     }
     if (data.containsKey('note')) {
       context.handle(
@@ -2421,10 +3095,18 @@ class $BalanceAdjustmentsTable extends BalanceAdjustments
         DriftSqlType.double,
         data['${effectivePrefix}delta_amount'],
       )!,
+      currencyCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency_code'],
+      )!,
       operatorLabel: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}operator_label'],
       )!,
+      operatorUid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operator_uid'],
+      ),
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
@@ -2449,7 +3131,9 @@ class BalanceAdjustmentRow extends DataClass
   final double previousBalance;
   final double newBalance;
   final double deltaAmount;
+  final String currencyCode;
   final String operatorLabel;
+  final String? operatorUid;
   final String? note;
   final DateTime adjustedAt;
   const BalanceAdjustmentRow({
@@ -2458,7 +3142,9 @@ class BalanceAdjustmentRow extends DataClass
     required this.previousBalance,
     required this.newBalance,
     required this.deltaAmount,
+    required this.currencyCode,
     required this.operatorLabel,
+    this.operatorUid,
     this.note,
     required this.adjustedAt,
   });
@@ -2470,7 +3156,11 @@ class BalanceAdjustmentRow extends DataClass
     map['previous_balance'] = Variable<double>(previousBalance);
     map['new_balance'] = Variable<double>(newBalance);
     map['delta_amount'] = Variable<double>(deltaAmount);
+    map['currency_code'] = Variable<String>(currencyCode);
     map['operator_label'] = Variable<String>(operatorLabel);
+    if (!nullToAbsent || operatorUid != null) {
+      map['operator_uid'] = Variable<String>(operatorUid);
+    }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
@@ -2485,7 +3175,11 @@ class BalanceAdjustmentRow extends DataClass
       previousBalance: Value(previousBalance),
       newBalance: Value(newBalance),
       deltaAmount: Value(deltaAmount),
+      currencyCode: Value(currencyCode),
       operatorLabel: Value(operatorLabel),
+      operatorUid: operatorUid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operatorUid),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       adjustedAt: Value(adjustedAt),
     );
@@ -2502,7 +3196,9 @@ class BalanceAdjustmentRow extends DataClass
       previousBalance: serializer.fromJson<double>(json['previousBalance']),
       newBalance: serializer.fromJson<double>(json['newBalance']),
       deltaAmount: serializer.fromJson<double>(json['deltaAmount']),
+      currencyCode: serializer.fromJson<String>(json['currencyCode']),
       operatorLabel: serializer.fromJson<String>(json['operatorLabel']),
+      operatorUid: serializer.fromJson<String?>(json['operatorUid']),
       note: serializer.fromJson<String?>(json['note']),
       adjustedAt: serializer.fromJson<DateTime>(json['adjustedAt']),
     );
@@ -2516,7 +3212,9 @@ class BalanceAdjustmentRow extends DataClass
       'previousBalance': serializer.toJson<double>(previousBalance),
       'newBalance': serializer.toJson<double>(newBalance),
       'deltaAmount': serializer.toJson<double>(deltaAmount),
+      'currencyCode': serializer.toJson<String>(currencyCode),
       'operatorLabel': serializer.toJson<String>(operatorLabel),
+      'operatorUid': serializer.toJson<String?>(operatorUid),
       'note': serializer.toJson<String?>(note),
       'adjustedAt': serializer.toJson<DateTime>(adjustedAt),
     };
@@ -2528,7 +3226,9 @@ class BalanceAdjustmentRow extends DataClass
     double? previousBalance,
     double? newBalance,
     double? deltaAmount,
+    String? currencyCode,
     String? operatorLabel,
+    Value<String?> operatorUid = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? adjustedAt,
   }) => BalanceAdjustmentRow(
@@ -2537,7 +3237,9 @@ class BalanceAdjustmentRow extends DataClass
     previousBalance: previousBalance ?? this.previousBalance,
     newBalance: newBalance ?? this.newBalance,
     deltaAmount: deltaAmount ?? this.deltaAmount,
+    currencyCode: currencyCode ?? this.currencyCode,
     operatorLabel: operatorLabel ?? this.operatorLabel,
+    operatorUid: operatorUid.present ? operatorUid.value : this.operatorUid,
     note: note.present ? note.value : this.note,
     adjustedAt: adjustedAt ?? this.adjustedAt,
   );
@@ -2554,9 +3256,15 @@ class BalanceAdjustmentRow extends DataClass
       deltaAmount: data.deltaAmount.present
           ? data.deltaAmount.value
           : this.deltaAmount,
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
       operatorLabel: data.operatorLabel.present
           ? data.operatorLabel.value
           : this.operatorLabel,
+      operatorUid: data.operatorUid.present
+          ? data.operatorUid.value
+          : this.operatorUid,
       note: data.note.present ? data.note.value : this.note,
       adjustedAt: data.adjustedAt.present
           ? data.adjustedAt.value
@@ -2572,7 +3280,9 @@ class BalanceAdjustmentRow extends DataClass
           ..write('previousBalance: $previousBalance, ')
           ..write('newBalance: $newBalance, ')
           ..write('deltaAmount: $deltaAmount, ')
+          ..write('currencyCode: $currencyCode, ')
           ..write('operatorLabel: $operatorLabel, ')
+          ..write('operatorUid: $operatorUid, ')
           ..write('note: $note, ')
           ..write('adjustedAt: $adjustedAt')
           ..write(')'))
@@ -2586,7 +3296,9 @@ class BalanceAdjustmentRow extends DataClass
     previousBalance,
     newBalance,
     deltaAmount,
+    currencyCode,
     operatorLabel,
+    operatorUid,
     note,
     adjustedAt,
   );
@@ -2599,7 +3311,9 @@ class BalanceAdjustmentRow extends DataClass
           other.previousBalance == this.previousBalance &&
           other.newBalance == this.newBalance &&
           other.deltaAmount == this.deltaAmount &&
+          other.currencyCode == this.currencyCode &&
           other.operatorLabel == this.operatorLabel &&
+          other.operatorUid == this.operatorUid &&
           other.note == this.note &&
           other.adjustedAt == this.adjustedAt);
 }
@@ -2611,7 +3325,9 @@ class BalanceAdjustmentsCompanion
   final Value<double> previousBalance;
   final Value<double> newBalance;
   final Value<double> deltaAmount;
+  final Value<String> currencyCode;
   final Value<String> operatorLabel;
+  final Value<String?> operatorUid;
   final Value<String?> note;
   final Value<DateTime> adjustedAt;
   final Value<int> rowid;
@@ -2621,7 +3337,9 @@ class BalanceAdjustmentsCompanion
     this.previousBalance = const Value.absent(),
     this.newBalance = const Value.absent(),
     this.deltaAmount = const Value.absent(),
+    this.currencyCode = const Value.absent(),
     this.operatorLabel = const Value.absent(),
+    this.operatorUid = const Value.absent(),
     this.note = const Value.absent(),
     this.adjustedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2632,7 +3350,9 @@ class BalanceAdjustmentsCompanion
     required double previousBalance,
     required double newBalance,
     required double deltaAmount,
+    this.currencyCode = const Value.absent(),
     required String operatorLabel,
+    this.operatorUid = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime adjustedAt,
     this.rowid = const Value.absent(),
@@ -2649,7 +3369,9 @@ class BalanceAdjustmentsCompanion
     Expression<double>? previousBalance,
     Expression<double>? newBalance,
     Expression<double>? deltaAmount,
+    Expression<String>? currencyCode,
     Expression<String>? operatorLabel,
+    Expression<String>? operatorUid,
     Expression<String>? note,
     Expression<DateTime>? adjustedAt,
     Expression<int>? rowid,
@@ -2660,7 +3382,9 @@ class BalanceAdjustmentsCompanion
       if (previousBalance != null) 'previous_balance': previousBalance,
       if (newBalance != null) 'new_balance': newBalance,
       if (deltaAmount != null) 'delta_amount': deltaAmount,
+      if (currencyCode != null) 'currency_code': currencyCode,
       if (operatorLabel != null) 'operator_label': operatorLabel,
+      if (operatorUid != null) 'operator_uid': operatorUid,
       if (note != null) 'note': note,
       if (adjustedAt != null) 'adjusted_at': adjustedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2673,7 +3397,9 @@ class BalanceAdjustmentsCompanion
     Value<double>? previousBalance,
     Value<double>? newBalance,
     Value<double>? deltaAmount,
+    Value<String>? currencyCode,
     Value<String>? operatorLabel,
+    Value<String?>? operatorUid,
     Value<String?>? note,
     Value<DateTime>? adjustedAt,
     Value<int>? rowid,
@@ -2684,7 +3410,9 @@ class BalanceAdjustmentsCompanion
       previousBalance: previousBalance ?? this.previousBalance,
       newBalance: newBalance ?? this.newBalance,
       deltaAmount: deltaAmount ?? this.deltaAmount,
+      currencyCode: currencyCode ?? this.currencyCode,
       operatorLabel: operatorLabel ?? this.operatorLabel,
+      operatorUid: operatorUid ?? this.operatorUid,
       note: note ?? this.note,
       adjustedAt: adjustedAt ?? this.adjustedAt,
       rowid: rowid ?? this.rowid,
@@ -2709,8 +3437,14 @@ class BalanceAdjustmentsCompanion
     if (deltaAmount.present) {
       map['delta_amount'] = Variable<double>(deltaAmount.value);
     }
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
     if (operatorLabel.present) {
       map['operator_label'] = Variable<String>(operatorLabel.value);
+    }
+    if (operatorUid.present) {
+      map['operator_uid'] = Variable<String>(operatorUid.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
@@ -2732,7 +3466,9 @@ class BalanceAdjustmentsCompanion
           ..write('previousBalance: $previousBalance, ')
           ..write('newBalance: $newBalance, ')
           ..write('deltaAmount: $deltaAmount, ')
+          ..write('currencyCode: $currencyCode, ')
           ..write('operatorLabel: $operatorLabel, ')
+          ..write('operatorUid: $operatorUid, ')
           ..write('note: $note, ')
           ..write('adjustedAt: $adjustedAt, ')
           ..write('rowid: $rowid')
@@ -4391,6 +5127,2015 @@ class CashFlowRulesCompanion extends UpdateCompanion<CashFlowRuleRow> {
   }
 }
 
+class $SyncMetadataTable extends SyncMetadata
+    with TableInfo<$SyncMetadataTable, SyncMetadataRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncMetadataTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeTypeMeta = const VerificationMeta(
+    'scopeType',
+  );
+  @override
+  late final GeneratedColumn<String> scopeType = GeneratedColumn<String>(
+    'scope_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeIdMeta = const VerificationMeta(
+    'scopeId',
+  );
+  @override
+  late final GeneratedColumn<String> scopeId = GeneratedColumn<String>(
+    'scope_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _remoteUpdatedAtMeta = const VerificationMeta(
+    'remoteUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> remoteUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'remote_updated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncedAt = GeneratedColumn<DateTime>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    entityType,
+    entityId,
+    scopeType,
+    scopeId,
+    revision,
+    remoteUpdatedAt,
+    lastSyncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_metadata';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncMetadataRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('scope_type')) {
+      context.handle(
+        _scopeTypeMeta,
+        scopeType.isAcceptableOrUnknown(data['scope_type']!, _scopeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeTypeMeta);
+    }
+    if (data.containsKey('scope_id')) {
+      context.handle(
+        _scopeIdMeta,
+        scopeId.isAcceptableOrUnknown(data['scope_id']!, _scopeIdMeta),
+      );
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('remote_updated_at')) {
+      context.handle(
+        _remoteUpdatedAtMeta,
+        remoteUpdatedAt.isAcceptableOrUnknown(
+          data['remote_updated_at']!,
+          _remoteUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entityType, entityId, scopeType};
+  @override
+  SyncMetadataRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncMetadataRow(
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      scopeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_type'],
+      )!,
+      scopeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_id'],
+      ),
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      remoteUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}remote_updated_at'],
+      ),
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_synced_at'],
+      ),
+    );
+  }
+
+  @override
+  $SyncMetadataTable createAlias(String alias) {
+    return $SyncMetadataTable(attachedDatabase, alias);
+  }
+}
+
+class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
+  final String entityType;
+  final String entityId;
+  final String scopeType;
+  final String? scopeId;
+  final int revision;
+  final DateTime? remoteUpdatedAt;
+  final DateTime? lastSyncedAt;
+  const SyncMetadataRow({
+    required this.entityType,
+    required this.entityId,
+    required this.scopeType,
+    this.scopeId,
+    required this.revision,
+    this.remoteUpdatedAt,
+    this.lastSyncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_id'] = Variable<String>(entityId);
+    map['scope_type'] = Variable<String>(scopeType);
+    if (!nullToAbsent || scopeId != null) {
+      map['scope_id'] = Variable<String>(scopeId);
+    }
+    map['revision'] = Variable<int>(revision);
+    if (!nullToAbsent || remoteUpdatedAt != null) {
+      map['remote_updated_at'] = Variable<DateTime>(remoteUpdatedAt);
+    }
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
+    }
+    return map;
+  }
+
+  SyncMetadataCompanion toCompanion(bool nullToAbsent) {
+    return SyncMetadataCompanion(
+      entityType: Value(entityType),
+      entityId: Value(entityId),
+      scopeType: Value(scopeType),
+      scopeId: scopeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scopeId),
+      revision: Value(revision),
+      remoteUpdatedAt: remoteUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteUpdatedAt),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
+    );
+  }
+
+  factory SyncMetadataRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncMetadataRow(
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      scopeType: serializer.fromJson<String>(json['scopeType']),
+      scopeId: serializer.fromJson<String?>(json['scopeId']),
+      revision: serializer.fromJson<int>(json['revision']),
+      remoteUpdatedAt: serializer.fromJson<DateTime?>(json['remoteUpdatedAt']),
+      lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<String>(entityId),
+      'scopeType': serializer.toJson<String>(scopeType),
+      'scopeId': serializer.toJson<String?>(scopeId),
+      'revision': serializer.toJson<int>(revision),
+      'remoteUpdatedAt': serializer.toJson<DateTime?>(remoteUpdatedAt),
+      'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
+    };
+  }
+
+  SyncMetadataRow copyWith({
+    String? entityType,
+    String? entityId,
+    String? scopeType,
+    Value<String?> scopeId = const Value.absent(),
+    int? revision,
+    Value<DateTime?> remoteUpdatedAt = const Value.absent(),
+    Value<DateTime?> lastSyncedAt = const Value.absent(),
+  }) => SyncMetadataRow(
+    entityType: entityType ?? this.entityType,
+    entityId: entityId ?? this.entityId,
+    scopeType: scopeType ?? this.scopeType,
+    scopeId: scopeId.present ? scopeId.value : this.scopeId,
+    revision: revision ?? this.revision,
+    remoteUpdatedAt: remoteUpdatedAt.present
+        ? remoteUpdatedAt.value
+        : this.remoteUpdatedAt,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+  );
+  SyncMetadataRow copyWithCompanion(SyncMetadataCompanion data) {
+    return SyncMetadataRow(
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      scopeType: data.scopeType.present ? data.scopeType.value : this.scopeType,
+      scopeId: data.scopeId.present ? data.scopeId.value : this.scopeId,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      remoteUpdatedAt: data.remoteUpdatedAt.present
+          ? data.remoteUpdatedAt.value
+          : this.remoteUpdatedAt,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetadataRow(')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('scopeType: $scopeType, ')
+          ..write('scopeId: $scopeId, ')
+          ..write('revision: $revision, ')
+          ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
+          ..write('lastSyncedAt: $lastSyncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    entityType,
+    entityId,
+    scopeType,
+    scopeId,
+    revision,
+    remoteUpdatedAt,
+    lastSyncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncMetadataRow &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.scopeType == this.scopeType &&
+          other.scopeId == this.scopeId &&
+          other.revision == this.revision &&
+          other.remoteUpdatedAt == this.remoteUpdatedAt &&
+          other.lastSyncedAt == this.lastSyncedAt);
+}
+
+class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataRow> {
+  final Value<String> entityType;
+  final Value<String> entityId;
+  final Value<String> scopeType;
+  final Value<String?> scopeId;
+  final Value<int> revision;
+  final Value<DateTime?> remoteUpdatedAt;
+  final Value<DateTime?> lastSyncedAt;
+  final Value<int> rowid;
+  const SyncMetadataCompanion({
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.scopeType = const Value.absent(),
+    this.scopeId = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.remoteUpdatedAt = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncMetadataCompanion.insert({
+    required String entityType,
+    required String entityId,
+    required String scopeType,
+    this.scopeId = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.remoteUpdatedAt = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : entityType = Value(entityType),
+       entityId = Value(entityId),
+       scopeType = Value(scopeType);
+  static Insertable<SyncMetadataRow> custom({
+    Expression<String>? entityType,
+    Expression<String>? entityId,
+    Expression<String>? scopeType,
+    Expression<String>? scopeId,
+    Expression<int>? revision,
+    Expression<DateTime>? remoteUpdatedAt,
+    Expression<DateTime>? lastSyncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (scopeType != null) 'scope_type': scopeType,
+      if (scopeId != null) 'scope_id': scopeId,
+      if (revision != null) 'revision': revision,
+      if (remoteUpdatedAt != null) 'remote_updated_at': remoteUpdatedAt,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncMetadataCompanion copyWith({
+    Value<String>? entityType,
+    Value<String>? entityId,
+    Value<String>? scopeType,
+    Value<String?>? scopeId,
+    Value<int>? revision,
+    Value<DateTime?>? remoteUpdatedAt,
+    Value<DateTime?>? lastSyncedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncMetadataCompanion(
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      scopeType: scopeType ?? this.scopeType,
+      scopeId: scopeId ?? this.scopeId,
+      revision: revision ?? this.revision,
+      remoteUpdatedAt: remoteUpdatedAt ?? this.remoteUpdatedAt,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (scopeType.present) {
+      map['scope_type'] = Variable<String>(scopeType.value);
+    }
+    if (scopeId.present) {
+      map['scope_id'] = Variable<String>(scopeId.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (remoteUpdatedAt.present) {
+      map['remote_updated_at'] = Variable<DateTime>(remoteUpdatedAt.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetadataCompanion(')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('scopeType: $scopeType, ')
+          ..write('scopeId: $scopeId, ')
+          ..write('revision: $revision, ')
+          ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncOutboxTable extends SyncOutbox
+    with TableInfo<$SyncOutboxTable, SyncOutboxRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncOutboxTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeTypeMeta = const VerificationMeta(
+    'scopeType',
+  );
+  @override
+  late final GeneratedColumn<String> scopeType = GeneratedColumn<String>(
+    'scope_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeIdMeta = const VerificationMeta(
+    'scopeId',
+  );
+  @override
+  late final GeneratedColumn<String> scopeId = GeneratedColumn<String>(
+    'scope_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _baseRevisionMeta = const VerificationMeta(
+    'baseRevision',
+  );
+  @override
+  late final GeneratedColumn<int> baseRevision = GeneratedColumn<int>(
+    'base_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptCountMeta = const VerificationMeta(
+    'attemptCount',
+  );
+  @override
+  late final GeneratedColumn<int> attemptCount = GeneratedColumn<int>(
+    'attempt_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nextAttemptAtMeta = const VerificationMeta(
+    'nextAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextAttemptAt =
+      GeneratedColumn<DateTime>(
+        'next_attempt_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entityType,
+    entityId,
+    operation,
+    scopeType,
+    scopeId,
+    baseRevision,
+    payloadJson,
+    createdAt,
+    attemptCount,
+    lastError,
+    nextAttemptAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncOutboxRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('scope_type')) {
+      context.handle(
+        _scopeTypeMeta,
+        scopeType.isAcceptableOrUnknown(data['scope_type']!, _scopeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeTypeMeta);
+    }
+    if (data.containsKey('scope_id')) {
+      context.handle(
+        _scopeIdMeta,
+        scopeId.isAcceptableOrUnknown(data['scope_id']!, _scopeIdMeta),
+      );
+    }
+    if (data.containsKey('base_revision')) {
+      context.handle(
+        _baseRevisionMeta,
+        baseRevision.isAcceptableOrUnknown(
+          data['base_revision']!,
+          _baseRevisionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('attempt_count')) {
+      context.handle(
+        _attemptCountMeta,
+        attemptCount.isAcceptableOrUnknown(
+          data['attempt_count']!,
+          _attemptCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('next_attempt_at')) {
+      context.handle(
+        _nextAttemptAtMeta,
+        nextAttemptAt.isAcceptableOrUnknown(
+          data['next_attempt_at']!,
+          _nextAttemptAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncOutboxRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncOutboxRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      scopeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_type'],
+      )!,
+      scopeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_id'],
+      ),
+      baseRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_revision'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      attemptCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempt_count'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      nextAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_attempt_at'],
+      ),
+    );
+  }
+
+  @override
+  $SyncOutboxTable createAlias(String alias) {
+    return $SyncOutboxTable(attachedDatabase, alias);
+  }
+}
+
+class SyncOutboxRow extends DataClass implements Insertable<SyncOutboxRow> {
+  final String id;
+  final String entityType;
+  final String entityId;
+  final String operation;
+  final String scopeType;
+  final String? scopeId;
+  final int baseRevision;
+  final String? payloadJson;
+  final DateTime createdAt;
+  final int attemptCount;
+  final String? lastError;
+  final DateTime? nextAttemptAt;
+  const SyncOutboxRow({
+    required this.id,
+    required this.entityType,
+    required this.entityId,
+    required this.operation,
+    required this.scopeType,
+    this.scopeId,
+    required this.baseRevision,
+    this.payloadJson,
+    required this.createdAt,
+    required this.attemptCount,
+    this.lastError,
+    this.nextAttemptAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_id'] = Variable<String>(entityId);
+    map['operation'] = Variable<String>(operation);
+    map['scope_type'] = Variable<String>(scopeType);
+    if (!nullToAbsent || scopeId != null) {
+      map['scope_id'] = Variable<String>(scopeId);
+    }
+    map['base_revision'] = Variable<int>(baseRevision);
+    if (!nullToAbsent || payloadJson != null) {
+      map['payload_json'] = Variable<String>(payloadJson);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['attempt_count'] = Variable<int>(attemptCount);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || nextAttemptAt != null) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt);
+    }
+    return map;
+  }
+
+  SyncOutboxCompanion toCompanion(bool nullToAbsent) {
+    return SyncOutboxCompanion(
+      id: Value(id),
+      entityType: Value(entityType),
+      entityId: Value(entityId),
+      operation: Value(operation),
+      scopeType: Value(scopeType),
+      scopeId: scopeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scopeId),
+      baseRevision: Value(baseRevision),
+      payloadJson: payloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payloadJson),
+      createdAt: Value(createdAt),
+      attemptCount: Value(attemptCount),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      nextAttemptAt: nextAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextAttemptAt),
+    );
+  }
+
+  factory SyncOutboxRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncOutboxRow(
+      id: serializer.fromJson<String>(json['id']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      operation: serializer.fromJson<String>(json['operation']),
+      scopeType: serializer.fromJson<String>(json['scopeType']),
+      scopeId: serializer.fromJson<String?>(json['scopeId']),
+      baseRevision: serializer.fromJson<int>(json['baseRevision']),
+      payloadJson: serializer.fromJson<String?>(json['payloadJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      attemptCount: serializer.fromJson<int>(json['attemptCount']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<String>(entityId),
+      'operation': serializer.toJson<String>(operation),
+      'scopeType': serializer.toJson<String>(scopeType),
+      'scopeId': serializer.toJson<String?>(scopeId),
+      'baseRevision': serializer.toJson<int>(baseRevision),
+      'payloadJson': serializer.toJson<String?>(payloadJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'attemptCount': serializer.toJson<int>(attemptCount),
+      'lastError': serializer.toJson<String?>(lastError),
+      'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
+    };
+  }
+
+  SyncOutboxRow copyWith({
+    String? id,
+    String? entityType,
+    String? entityId,
+    String? operation,
+    String? scopeType,
+    Value<String?> scopeId = const Value.absent(),
+    int? baseRevision,
+    Value<String?> payloadJson = const Value.absent(),
+    DateTime? createdAt,
+    int? attemptCount,
+    Value<String?> lastError = const Value.absent(),
+    Value<DateTime?> nextAttemptAt = const Value.absent(),
+  }) => SyncOutboxRow(
+    id: id ?? this.id,
+    entityType: entityType ?? this.entityType,
+    entityId: entityId ?? this.entityId,
+    operation: operation ?? this.operation,
+    scopeType: scopeType ?? this.scopeType,
+    scopeId: scopeId.present ? scopeId.value : this.scopeId,
+    baseRevision: baseRevision ?? this.baseRevision,
+    payloadJson: payloadJson.present ? payloadJson.value : this.payloadJson,
+    createdAt: createdAt ?? this.createdAt,
+    attemptCount: attemptCount ?? this.attemptCount,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    nextAttemptAt: nextAttemptAt.present
+        ? nextAttemptAt.value
+        : this.nextAttemptAt,
+  );
+  SyncOutboxRow copyWithCompanion(SyncOutboxCompanion data) {
+    return SyncOutboxRow(
+      id: data.id.present ? data.id.value : this.id,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      scopeType: data.scopeType.present ? data.scopeType.value : this.scopeType,
+      scopeId: data.scopeId.present ? data.scopeId.value : this.scopeId,
+      baseRevision: data.baseRevision.present
+          ? data.baseRevision.value
+          : this.baseRevision,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      attemptCount: data.attemptCount.present
+          ? data.attemptCount.value
+          : this.attemptCount,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      nextAttemptAt: data.nextAttemptAt.present
+          ? data.nextAttemptAt.value
+          : this.nextAttemptAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxRow(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('operation: $operation, ')
+          ..write('scopeType: $scopeType, ')
+          ..write('scopeId: $scopeId, ')
+          ..write('baseRevision: $baseRevision, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('lastError: $lastError, ')
+          ..write('nextAttemptAt: $nextAttemptAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    entityType,
+    entityId,
+    operation,
+    scopeType,
+    scopeId,
+    baseRevision,
+    payloadJson,
+    createdAt,
+    attemptCount,
+    lastError,
+    nextAttemptAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncOutboxRow &&
+          other.id == this.id &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.operation == this.operation &&
+          other.scopeType == this.scopeType &&
+          other.scopeId == this.scopeId &&
+          other.baseRevision == this.baseRevision &&
+          other.payloadJson == this.payloadJson &&
+          other.createdAt == this.createdAt &&
+          other.attemptCount == this.attemptCount &&
+          other.lastError == this.lastError &&
+          other.nextAttemptAt == this.nextAttemptAt);
+}
+
+class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxRow> {
+  final Value<String> id;
+  final Value<String> entityType;
+  final Value<String> entityId;
+  final Value<String> operation;
+  final Value<String> scopeType;
+  final Value<String?> scopeId;
+  final Value<int> baseRevision;
+  final Value<String?> payloadJson;
+  final Value<DateTime> createdAt;
+  final Value<int> attemptCount;
+  final Value<String?> lastError;
+  final Value<DateTime?> nextAttemptAt;
+  final Value<int> rowid;
+  const SyncOutboxCompanion({
+    this.id = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.scopeType = const Value.absent(),
+    this.scopeId = const Value.absent(),
+    this.baseRevision = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncOutboxCompanion.insert({
+    required String id,
+    required String entityType,
+    required String entityId,
+    required String operation,
+    required String scopeType,
+    this.scopeId = const Value.absent(),
+    this.baseRevision = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    required DateTime createdAt,
+    this.attemptCount = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       entityType = Value(entityType),
+       entityId = Value(entityId),
+       operation = Value(operation),
+       scopeType = Value(scopeType),
+       createdAt = Value(createdAt);
+  static Insertable<SyncOutboxRow> custom({
+    Expression<String>? id,
+    Expression<String>? entityType,
+    Expression<String>? entityId,
+    Expression<String>? operation,
+    Expression<String>? scopeType,
+    Expression<String>? scopeId,
+    Expression<int>? baseRevision,
+    Expression<String>? payloadJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? attemptCount,
+    Expression<String>? lastError,
+    Expression<DateTime>? nextAttemptAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (operation != null) 'operation': operation,
+      if (scopeType != null) 'scope_type': scopeType,
+      if (scopeId != null) 'scope_id': scopeId,
+      if (baseRevision != null) 'base_revision': baseRevision,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (attemptCount != null) 'attempt_count': attemptCount,
+      if (lastError != null) 'last_error': lastError,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncOutboxCompanion copyWith({
+    Value<String>? id,
+    Value<String>? entityType,
+    Value<String>? entityId,
+    Value<String>? operation,
+    Value<String>? scopeType,
+    Value<String?>? scopeId,
+    Value<int>? baseRevision,
+    Value<String?>? payloadJson,
+    Value<DateTime>? createdAt,
+    Value<int>? attemptCount,
+    Value<String?>? lastError,
+    Value<DateTime?>? nextAttemptAt,
+    Value<int>? rowid,
+  }) {
+    return SyncOutboxCompanion(
+      id: id ?? this.id,
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      operation: operation ?? this.operation,
+      scopeType: scopeType ?? this.scopeType,
+      scopeId: scopeId ?? this.scopeId,
+      baseRevision: baseRevision ?? this.baseRevision,
+      payloadJson: payloadJson ?? this.payloadJson,
+      createdAt: createdAt ?? this.createdAt,
+      attemptCount: attemptCount ?? this.attemptCount,
+      lastError: lastError ?? this.lastError,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (scopeType.present) {
+      map['scope_type'] = Variable<String>(scopeType.value);
+    }
+    if (scopeId.present) {
+      map['scope_id'] = Variable<String>(scopeId.value);
+    }
+    if (baseRevision.present) {
+      map['base_revision'] = Variable<int>(baseRevision.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (attemptCount.present) {
+      map['attempt_count'] = Variable<int>(attemptCount.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxCompanion(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('operation: $operation, ')
+          ..write('scopeType: $scopeType, ')
+          ..write('scopeId: $scopeId, ')
+          ..write('baseRevision: $baseRevision, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('lastError: $lastError, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncConflictsTable extends SyncConflicts
+    with TableInfo<$SyncConflictsTable, SyncConflictRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncConflictsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeTypeMeta = const VerificationMeta(
+    'scopeType',
+  );
+  @override
+  late final GeneratedColumn<String> scopeType = GeneratedColumn<String>(
+    'scope_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeIdMeta = const VerificationMeta(
+    'scopeId',
+  );
+  @override
+  late final GeneratedColumn<String> scopeId = GeneratedColumn<String>(
+    'scope_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localOperationMeta = const VerificationMeta(
+    'localOperation',
+  );
+  @override
+  late final GeneratedColumn<String> localOperation = GeneratedColumn<String>(
+    'local_operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('upsert'),
+  );
+  static const VerificationMeta _localPayloadJsonMeta = const VerificationMeta(
+    'localPayloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> localPayloadJson = GeneratedColumn<String>(
+    'local_payload_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remotePayloadJsonMeta = const VerificationMeta(
+    'remotePayloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> remotePayloadJson =
+      GeneratedColumn<String>(
+        'remote_payload_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _localRevisionMeta = const VerificationMeta(
+    'localRevision',
+  );
+  @override
+  late final GeneratedColumn<int> localRevision = GeneratedColumn<int>(
+    'local_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remoteRevisionMeta = const VerificationMeta(
+    'remoteRevision',
+  );
+  @override
+  late final GeneratedColumn<int> remoteRevision = GeneratedColumn<int>(
+    'remote_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detectedAtMeta = const VerificationMeta(
+    'detectedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> detectedAt = GeneratedColumn<DateTime>(
+    'detected_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _resolutionMeta = const VerificationMeta(
+    'resolution',
+  );
+  @override
+  late final GeneratedColumn<String> resolution = GeneratedColumn<String>(
+    'resolution',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _resolvedAtMeta = const VerificationMeta(
+    'resolvedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> resolvedAt = GeneratedColumn<DateTime>(
+    'resolved_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entityType,
+    entityId,
+    scopeType,
+    scopeId,
+    localOperation,
+    localPayloadJson,
+    remotePayloadJson,
+    localRevision,
+    remoteRevision,
+    detectedAt,
+    resolution,
+    resolvedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_conflicts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncConflictRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('scope_type')) {
+      context.handle(
+        _scopeTypeMeta,
+        scopeType.isAcceptableOrUnknown(data['scope_type']!, _scopeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeTypeMeta);
+    }
+    if (data.containsKey('scope_id')) {
+      context.handle(
+        _scopeIdMeta,
+        scopeId.isAcceptableOrUnknown(data['scope_id']!, _scopeIdMeta),
+      );
+    }
+    if (data.containsKey('local_operation')) {
+      context.handle(
+        _localOperationMeta,
+        localOperation.isAcceptableOrUnknown(
+          data['local_operation']!,
+          _localOperationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('local_payload_json')) {
+      context.handle(
+        _localPayloadJsonMeta,
+        localPayloadJson.isAcceptableOrUnknown(
+          data['local_payload_json']!,
+          _localPayloadJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_payload_json')) {
+      context.handle(
+        _remotePayloadJsonMeta,
+        remotePayloadJson.isAcceptableOrUnknown(
+          data['remote_payload_json']!,
+          _remotePayloadJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('local_revision')) {
+      context.handle(
+        _localRevisionMeta,
+        localRevision.isAcceptableOrUnknown(
+          data['local_revision']!,
+          _localRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localRevisionMeta);
+    }
+    if (data.containsKey('remote_revision')) {
+      context.handle(
+        _remoteRevisionMeta,
+        remoteRevision.isAcceptableOrUnknown(
+          data['remote_revision']!,
+          _remoteRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_remoteRevisionMeta);
+    }
+    if (data.containsKey('detected_at')) {
+      context.handle(
+        _detectedAtMeta,
+        detectedAt.isAcceptableOrUnknown(data['detected_at']!, _detectedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_detectedAtMeta);
+    }
+    if (data.containsKey('resolution')) {
+      context.handle(
+        _resolutionMeta,
+        resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta),
+      );
+    }
+    if (data.containsKey('resolved_at')) {
+      context.handle(
+        _resolvedAtMeta,
+        resolvedAt.isAcceptableOrUnknown(data['resolved_at']!, _resolvedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncConflictRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncConflictRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      scopeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_type'],
+      )!,
+      scopeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_id'],
+      ),
+      localOperation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_operation'],
+      )!,
+      localPayloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_payload_json'],
+      ),
+      remotePayloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_payload_json'],
+      ),
+      localRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}local_revision'],
+      )!,
+      remoteRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_revision'],
+      )!,
+      detectedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}detected_at'],
+      )!,
+      resolution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}resolution'],
+      ),
+      resolvedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}resolved_at'],
+      ),
+    );
+  }
+
+  @override
+  $SyncConflictsTable createAlias(String alias) {
+    return $SyncConflictsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncConflictRow extends DataClass implements Insertable<SyncConflictRow> {
+  final String id;
+  final String entityType;
+  final String entityId;
+  final String scopeType;
+  final String? scopeId;
+  final String localOperation;
+  final String? localPayloadJson;
+  final String? remotePayloadJson;
+  final int localRevision;
+  final int remoteRevision;
+  final DateTime detectedAt;
+  final String? resolution;
+  final DateTime? resolvedAt;
+  const SyncConflictRow({
+    required this.id,
+    required this.entityType,
+    required this.entityId,
+    required this.scopeType,
+    this.scopeId,
+    required this.localOperation,
+    this.localPayloadJson,
+    this.remotePayloadJson,
+    required this.localRevision,
+    required this.remoteRevision,
+    required this.detectedAt,
+    this.resolution,
+    this.resolvedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_id'] = Variable<String>(entityId);
+    map['scope_type'] = Variable<String>(scopeType);
+    if (!nullToAbsent || scopeId != null) {
+      map['scope_id'] = Variable<String>(scopeId);
+    }
+    map['local_operation'] = Variable<String>(localOperation);
+    if (!nullToAbsent || localPayloadJson != null) {
+      map['local_payload_json'] = Variable<String>(localPayloadJson);
+    }
+    if (!nullToAbsent || remotePayloadJson != null) {
+      map['remote_payload_json'] = Variable<String>(remotePayloadJson);
+    }
+    map['local_revision'] = Variable<int>(localRevision);
+    map['remote_revision'] = Variable<int>(remoteRevision);
+    map['detected_at'] = Variable<DateTime>(detectedAt);
+    if (!nullToAbsent || resolution != null) {
+      map['resolution'] = Variable<String>(resolution);
+    }
+    if (!nullToAbsent || resolvedAt != null) {
+      map['resolved_at'] = Variable<DateTime>(resolvedAt);
+    }
+    return map;
+  }
+
+  SyncConflictsCompanion toCompanion(bool nullToAbsent) {
+    return SyncConflictsCompanion(
+      id: Value(id),
+      entityType: Value(entityType),
+      entityId: Value(entityId),
+      scopeType: Value(scopeType),
+      scopeId: scopeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scopeId),
+      localOperation: Value(localOperation),
+      localPayloadJson: localPayloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localPayloadJson),
+      remotePayloadJson: remotePayloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remotePayloadJson),
+      localRevision: Value(localRevision),
+      remoteRevision: Value(remoteRevision),
+      detectedAt: Value(detectedAt),
+      resolution: resolution == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resolution),
+      resolvedAt: resolvedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resolvedAt),
+    );
+  }
+
+  factory SyncConflictRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncConflictRow(
+      id: serializer.fromJson<String>(json['id']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      scopeType: serializer.fromJson<String>(json['scopeType']),
+      scopeId: serializer.fromJson<String?>(json['scopeId']),
+      localOperation: serializer.fromJson<String>(json['localOperation']),
+      localPayloadJson: serializer.fromJson<String?>(json['localPayloadJson']),
+      remotePayloadJson: serializer.fromJson<String?>(
+        json['remotePayloadJson'],
+      ),
+      localRevision: serializer.fromJson<int>(json['localRevision']),
+      remoteRevision: serializer.fromJson<int>(json['remoteRevision']),
+      detectedAt: serializer.fromJson<DateTime>(json['detectedAt']),
+      resolution: serializer.fromJson<String?>(json['resolution']),
+      resolvedAt: serializer.fromJson<DateTime?>(json['resolvedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<String>(entityId),
+      'scopeType': serializer.toJson<String>(scopeType),
+      'scopeId': serializer.toJson<String?>(scopeId),
+      'localOperation': serializer.toJson<String>(localOperation),
+      'localPayloadJson': serializer.toJson<String?>(localPayloadJson),
+      'remotePayloadJson': serializer.toJson<String?>(remotePayloadJson),
+      'localRevision': serializer.toJson<int>(localRevision),
+      'remoteRevision': serializer.toJson<int>(remoteRevision),
+      'detectedAt': serializer.toJson<DateTime>(detectedAt),
+      'resolution': serializer.toJson<String?>(resolution),
+      'resolvedAt': serializer.toJson<DateTime?>(resolvedAt),
+    };
+  }
+
+  SyncConflictRow copyWith({
+    String? id,
+    String? entityType,
+    String? entityId,
+    String? scopeType,
+    Value<String?> scopeId = const Value.absent(),
+    String? localOperation,
+    Value<String?> localPayloadJson = const Value.absent(),
+    Value<String?> remotePayloadJson = const Value.absent(),
+    int? localRevision,
+    int? remoteRevision,
+    DateTime? detectedAt,
+    Value<String?> resolution = const Value.absent(),
+    Value<DateTime?> resolvedAt = const Value.absent(),
+  }) => SyncConflictRow(
+    id: id ?? this.id,
+    entityType: entityType ?? this.entityType,
+    entityId: entityId ?? this.entityId,
+    scopeType: scopeType ?? this.scopeType,
+    scopeId: scopeId.present ? scopeId.value : this.scopeId,
+    localOperation: localOperation ?? this.localOperation,
+    localPayloadJson: localPayloadJson.present
+        ? localPayloadJson.value
+        : this.localPayloadJson,
+    remotePayloadJson: remotePayloadJson.present
+        ? remotePayloadJson.value
+        : this.remotePayloadJson,
+    localRevision: localRevision ?? this.localRevision,
+    remoteRevision: remoteRevision ?? this.remoteRevision,
+    detectedAt: detectedAt ?? this.detectedAt,
+    resolution: resolution.present ? resolution.value : this.resolution,
+    resolvedAt: resolvedAt.present ? resolvedAt.value : this.resolvedAt,
+  );
+  SyncConflictRow copyWithCompanion(SyncConflictsCompanion data) {
+    return SyncConflictRow(
+      id: data.id.present ? data.id.value : this.id,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      scopeType: data.scopeType.present ? data.scopeType.value : this.scopeType,
+      scopeId: data.scopeId.present ? data.scopeId.value : this.scopeId,
+      localOperation: data.localOperation.present
+          ? data.localOperation.value
+          : this.localOperation,
+      localPayloadJson: data.localPayloadJson.present
+          ? data.localPayloadJson.value
+          : this.localPayloadJson,
+      remotePayloadJson: data.remotePayloadJson.present
+          ? data.remotePayloadJson.value
+          : this.remotePayloadJson,
+      localRevision: data.localRevision.present
+          ? data.localRevision.value
+          : this.localRevision,
+      remoteRevision: data.remoteRevision.present
+          ? data.remoteRevision.value
+          : this.remoteRevision,
+      detectedAt: data.detectedAt.present
+          ? data.detectedAt.value
+          : this.detectedAt,
+      resolution: data.resolution.present
+          ? data.resolution.value
+          : this.resolution,
+      resolvedAt: data.resolvedAt.present
+          ? data.resolvedAt.value
+          : this.resolvedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictRow(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('scopeType: $scopeType, ')
+          ..write('scopeId: $scopeId, ')
+          ..write('localOperation: $localOperation, ')
+          ..write('localPayloadJson: $localPayloadJson, ')
+          ..write('remotePayloadJson: $remotePayloadJson, ')
+          ..write('localRevision: $localRevision, ')
+          ..write('remoteRevision: $remoteRevision, ')
+          ..write('detectedAt: $detectedAt, ')
+          ..write('resolution: $resolution, ')
+          ..write('resolvedAt: $resolvedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    entityType,
+    entityId,
+    scopeType,
+    scopeId,
+    localOperation,
+    localPayloadJson,
+    remotePayloadJson,
+    localRevision,
+    remoteRevision,
+    detectedAt,
+    resolution,
+    resolvedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncConflictRow &&
+          other.id == this.id &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.scopeType == this.scopeType &&
+          other.scopeId == this.scopeId &&
+          other.localOperation == this.localOperation &&
+          other.localPayloadJson == this.localPayloadJson &&
+          other.remotePayloadJson == this.remotePayloadJson &&
+          other.localRevision == this.localRevision &&
+          other.remoteRevision == this.remoteRevision &&
+          other.detectedAt == this.detectedAt &&
+          other.resolution == this.resolution &&
+          other.resolvedAt == this.resolvedAt);
+}
+
+class SyncConflictsCompanion extends UpdateCompanion<SyncConflictRow> {
+  final Value<String> id;
+  final Value<String> entityType;
+  final Value<String> entityId;
+  final Value<String> scopeType;
+  final Value<String?> scopeId;
+  final Value<String> localOperation;
+  final Value<String?> localPayloadJson;
+  final Value<String?> remotePayloadJson;
+  final Value<int> localRevision;
+  final Value<int> remoteRevision;
+  final Value<DateTime> detectedAt;
+  final Value<String?> resolution;
+  final Value<DateTime?> resolvedAt;
+  final Value<int> rowid;
+  const SyncConflictsCompanion({
+    this.id = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.scopeType = const Value.absent(),
+    this.scopeId = const Value.absent(),
+    this.localOperation = const Value.absent(),
+    this.localPayloadJson = const Value.absent(),
+    this.remotePayloadJson = const Value.absent(),
+    this.localRevision = const Value.absent(),
+    this.remoteRevision = const Value.absent(),
+    this.detectedAt = const Value.absent(),
+    this.resolution = const Value.absent(),
+    this.resolvedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncConflictsCompanion.insert({
+    required String id,
+    required String entityType,
+    required String entityId,
+    required String scopeType,
+    this.scopeId = const Value.absent(),
+    this.localOperation = const Value.absent(),
+    this.localPayloadJson = const Value.absent(),
+    this.remotePayloadJson = const Value.absent(),
+    required int localRevision,
+    required int remoteRevision,
+    required DateTime detectedAt,
+    this.resolution = const Value.absent(),
+    this.resolvedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       entityType = Value(entityType),
+       entityId = Value(entityId),
+       scopeType = Value(scopeType),
+       localRevision = Value(localRevision),
+       remoteRevision = Value(remoteRevision),
+       detectedAt = Value(detectedAt);
+  static Insertable<SyncConflictRow> custom({
+    Expression<String>? id,
+    Expression<String>? entityType,
+    Expression<String>? entityId,
+    Expression<String>? scopeType,
+    Expression<String>? scopeId,
+    Expression<String>? localOperation,
+    Expression<String>? localPayloadJson,
+    Expression<String>? remotePayloadJson,
+    Expression<int>? localRevision,
+    Expression<int>? remoteRevision,
+    Expression<DateTime>? detectedAt,
+    Expression<String>? resolution,
+    Expression<DateTime>? resolvedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (scopeType != null) 'scope_type': scopeType,
+      if (scopeId != null) 'scope_id': scopeId,
+      if (localOperation != null) 'local_operation': localOperation,
+      if (localPayloadJson != null) 'local_payload_json': localPayloadJson,
+      if (remotePayloadJson != null) 'remote_payload_json': remotePayloadJson,
+      if (localRevision != null) 'local_revision': localRevision,
+      if (remoteRevision != null) 'remote_revision': remoteRevision,
+      if (detectedAt != null) 'detected_at': detectedAt,
+      if (resolution != null) 'resolution': resolution,
+      if (resolvedAt != null) 'resolved_at': resolvedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncConflictsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? entityType,
+    Value<String>? entityId,
+    Value<String>? scopeType,
+    Value<String?>? scopeId,
+    Value<String>? localOperation,
+    Value<String?>? localPayloadJson,
+    Value<String?>? remotePayloadJson,
+    Value<int>? localRevision,
+    Value<int>? remoteRevision,
+    Value<DateTime>? detectedAt,
+    Value<String?>? resolution,
+    Value<DateTime?>? resolvedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncConflictsCompanion(
+      id: id ?? this.id,
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      scopeType: scopeType ?? this.scopeType,
+      scopeId: scopeId ?? this.scopeId,
+      localOperation: localOperation ?? this.localOperation,
+      localPayloadJson: localPayloadJson ?? this.localPayloadJson,
+      remotePayloadJson: remotePayloadJson ?? this.remotePayloadJson,
+      localRevision: localRevision ?? this.localRevision,
+      remoteRevision: remoteRevision ?? this.remoteRevision,
+      detectedAt: detectedAt ?? this.detectedAt,
+      resolution: resolution ?? this.resolution,
+      resolvedAt: resolvedAt ?? this.resolvedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (scopeType.present) {
+      map['scope_type'] = Variable<String>(scopeType.value);
+    }
+    if (scopeId.present) {
+      map['scope_id'] = Variable<String>(scopeId.value);
+    }
+    if (localOperation.present) {
+      map['local_operation'] = Variable<String>(localOperation.value);
+    }
+    if (localPayloadJson.present) {
+      map['local_payload_json'] = Variable<String>(localPayloadJson.value);
+    }
+    if (remotePayloadJson.present) {
+      map['remote_payload_json'] = Variable<String>(remotePayloadJson.value);
+    }
+    if (localRevision.present) {
+      map['local_revision'] = Variable<int>(localRevision.value);
+    }
+    if (remoteRevision.present) {
+      map['remote_revision'] = Variable<int>(remoteRevision.value);
+    }
+    if (detectedAt.present) {
+      map['detected_at'] = Variable<DateTime>(detectedAt.value);
+    }
+    if (resolution.present) {
+      map['resolution'] = Variable<String>(resolution.value);
+    }
+    if (resolvedAt.present) {
+      map['resolved_at'] = Variable<DateTime>(resolvedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictsCompanion(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('scopeType: $scopeType, ')
+          ..write('scopeId: $scopeId, ')
+          ..write('localOperation: $localOperation, ')
+          ..write('localPayloadJson: $localPayloadJson, ')
+          ..write('remotePayloadJson: $remotePayloadJson, ')
+          ..write('localRevision: $localRevision, ')
+          ..write('remoteRevision: $remoteRevision, ')
+          ..write('detectedAt: $detectedAt, ')
+          ..write('resolution: $resolution, ')
+          ..write('resolvedAt: $resolvedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4401,12 +7146,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SubcategoriesTable subcategories = $SubcategoriesTable(this);
   late final $TransactionsTableTable transactionsTable =
       $TransactionsTableTable(this);
+  late final $TransactionAttachmentsTable transactionAttachments =
+      $TransactionAttachmentsTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $BalanceAdjustmentsTable balanceAdjustments =
       $BalanceAdjustmentsTable(this);
   late final $TransactionTemplatesTable transactionTemplates =
       $TransactionTemplatesTable(this);
   late final $CashFlowRulesTable cashFlowRules = $CashFlowRulesTable(this);
+  late final $SyncMetadataTable syncMetadata = $SyncMetadataTable(this);
+  late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
+  late final $SyncConflictsTable syncConflicts = $SyncConflictsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4416,11 +7166,25 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categoriesTable,
     subcategories,
     transactionsTable,
+    transactionAttachments,
     budgets,
     balanceAdjustments,
     transactionTemplates,
     cashFlowRules,
+    syncMetadata,
+    syncOutbox,
+    syncConflicts,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactions_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transaction_attachments', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$AccountsTableCreateCompanionBuilder =
@@ -4432,6 +7196,7 @@ typedef $$AccountsTableCreateCompanionBuilder =
       required double balance,
       required String ownerType,
       Value<String?> ownerUid,
+      Value<DateTime?> archivedAt,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -4444,6 +7209,7 @@ typedef $$AccountsTableUpdateCompanionBuilder =
       Value<double> balance,
       Value<String> ownerType,
       Value<String?> ownerUid,
+      Value<DateTime?> archivedAt,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -4666,6 +7432,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<String> get ownerUid => $composableBuilder(
     column: $table.ownerUid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4919,6 +7690,11 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4956,6 +7732,11 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<String> get ownerUid =>
       $composableBuilder(column: $table.ownerUid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5212,6 +7993,7 @@ class $$AccountsTableTableManager
                 Value<double> balance = const Value.absent(),
                 Value<String> ownerType = const Value.absent(),
                 Value<String?> ownerUid = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
@@ -5222,6 +8004,7 @@ class $$AccountsTableTableManager
                 balance: balance,
                 ownerType: ownerType,
                 ownerUid: ownerUid,
+                archivedAt: archivedAt,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -5234,6 +8017,7 @@ class $$AccountsTableTableManager
                 required double balance,
                 required String ownerType,
                 Value<String?> ownerUid = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
@@ -5244,6 +8028,7 @@ class $$AccountsTableTableManager
                 balance: balance,
                 ownerType: ownerType,
                 ownerUid: ownerUid,
+                archivedAt: archivedAt,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -6452,6 +9237,7 @@ typedef $$TransactionsTableTableCreateCompanionBuilder =
     TransactionsTableCompanion Function({
       required String id,
       required String type,
+      Value<String> status,
       required double amount,
       required String currencyCode,
       Value<String?> categoryId,
@@ -6469,6 +9255,7 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
     TransactionsTableCompanion Function({
       Value<String> id,
       Value<String> type,
+      Value<String> status,
       Value<double> amount,
       Value<String> currencyCode,
       Value<String?> categoryId,
@@ -6560,6 +9347,32 @@ final class $$TransactionsTableTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<
+    $TransactionAttachmentsTable,
+    List<TransactionAttachmentRow>
+  >
+  _transactionAttachmentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.transactionAttachments,
+        aliasName:
+            'transactions_table__id__transaction_attachments__transaction_id',
+      );
+
+  $$TransactionAttachmentsTableProcessedTableManager
+  get transactionAttachmentsRefs {
+    final manager = $$TransactionAttachmentsTableTableManager(
+      $_db,
+      $_db.transactionAttachments,
+    ).filter((f) => f.transactionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _transactionAttachmentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TransactionsTableTableFilterComposer
@@ -6578,6 +9391,11 @@ class $$TransactionsTableTableFilterComposer
 
   ColumnFilters<String> get type => $composableBuilder(
     column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6707,6 +9525,32 @@ class $$TransactionsTableTableFilterComposer
     );
     return composer;
   }
+
+  Expression<bool> transactionAttachmentsRefs(
+    Expression<bool> Function($$TransactionAttachmentsTableFilterComposer f) f,
+  ) {
+    final $$TransactionAttachmentsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionAttachments,
+          getReferencedColumn: (t) => t.transactionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionAttachmentsTableFilterComposer(
+                $db: $db,
+                $table: $db.transactionAttachments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$TransactionsTableTableOrderingComposer
@@ -6725,6 +9569,11 @@ class $$TransactionsTableTableOrderingComposer
 
   ColumnOrderings<String> get type => $composableBuilder(
     column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6871,6 +9720,9 @@ class $$TransactionsTableTableAnnotationComposer
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
   GeneratedColumn<double> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
 
@@ -6989,6 +9841,32 @@ class $$TransactionsTableTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> transactionAttachmentsRefs<T extends Object>(
+    Expression<T> Function($$TransactionAttachmentsTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionAttachmentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionAttachments,
+          getReferencedColumn: (t) => t.transactionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionAttachmentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionAttachments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$TransactionsTableTableTableManager
@@ -7009,6 +9887,7 @@ class $$TransactionsTableTableTableManager
             bool accountId,
             bool fromAccountId,
             bool toAccountId,
+            bool transactionAttachmentsRefs,
           })
         > {
   $$TransactionsTableTableTableManager(
@@ -7031,6 +9910,7 @@ class $$TransactionsTableTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> type = const Value.absent(),
+                Value<String> status = const Value.absent(),
                 Value<double> amount = const Value.absent(),
                 Value<String> currencyCode = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
@@ -7046,6 +9926,7 @@ class $$TransactionsTableTableTableManager
               }) => TransactionsTableCompanion(
                 id: id,
                 type: type,
+                status: status,
                 amount: amount,
                 currencyCode: currencyCode,
                 categoryId: categoryId,
@@ -7063,6 +9944,7 @@ class $$TransactionsTableTableTableManager
               ({
                 required String id,
                 required String type,
+                Value<String> status = const Value.absent(),
                 required double amount,
                 required String currencyCode,
                 Value<String?> categoryId = const Value.absent(),
@@ -7078,6 +9960,7 @@ class $$TransactionsTableTableTableManager
               }) => TransactionsTableCompanion.insert(
                 id: id,
                 type: type,
+                status: status,
                 amount: amount,
                 currencyCode: currencyCode,
                 categoryId: categoryId,
@@ -7105,10 +9988,13 @@ class $$TransactionsTableTableTableManager
                 accountId = false,
                 fromAccountId = false,
                 toAccountId = false,
+                transactionAttachmentsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [],
+                  explicitlyWatchedTables: [
+                    if (transactionAttachmentsRefs) db.transactionAttachments,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -7189,7 +10075,29 @@ class $$TransactionsTableTableTableManager
                         return state;
                       },
                   getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return [
+                      if (transactionAttachmentsRefs)
+                        await $_getPrefetchedData<
+                          TransactionRow,
+                          $TransactionsTableTable,
+                          TransactionAttachmentRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransactionsTableTableReferences
+                              ._transactionAttachmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransactionsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionAttachmentsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.transactionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
                   },
                 );
               },
@@ -7214,13 +10122,397 @@ typedef $$TransactionsTableTableProcessedTableManager =
         bool accountId,
         bool fromAccountId,
         bool toAccountId,
+        bool transactionAttachmentsRefs,
       })
+    >;
+typedef $$TransactionAttachmentsTableCreateCompanionBuilder =
+    TransactionAttachmentsCompanion Function({
+      required String id,
+      required String transactionId,
+      required String fileName,
+      required String mimeType,
+      required Uint8List bytes,
+      Value<String?> ocrCandidateJson,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$TransactionAttachmentsTableUpdateCompanionBuilder =
+    TransactionAttachmentsCompanion Function({
+      Value<String> id,
+      Value<String> transactionId,
+      Value<String> fileName,
+      Value<String> mimeType,
+      Value<Uint8List> bytes,
+      Value<String?> ocrCandidateJson,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$TransactionAttachmentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $TransactionAttachmentsTable,
+          TransactionAttachmentRow
+        > {
+  $$TransactionAttachmentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TransactionsTableTable _transactionIdTable(_$AppDatabase db) =>
+      db.transactionsTable.createAlias(
+        'transaction_attachments__transaction_id__transactions_table__id',
+      );
+
+  $$TransactionsTableTableProcessedTableManager get transactionId {
+    final $_column = $_itemColumn<String>('transaction_id')!;
+
+    final manager = $$TransactionsTableTableTableManager(
+      $_db,
+      $_db.transactionsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_transactionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TransactionAttachmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $TransactionAttachmentsTable> {
+  $$TransactionAttachmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ocrCandidateJson => $composableBuilder(
+    column: $table.ocrCandidateJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TransactionsTableTableFilterComposer get transactionId {
+    final $$TransactionsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactionsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.transactionsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransactionAttachmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TransactionAttachmentsTable> {
+  $$TransactionAttachmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ocrCandidateJson => $composableBuilder(
+    column: $table.ocrCandidateJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TransactionsTableTableOrderingComposer get transactionId {
+    final $$TransactionsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactionsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.transactionsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransactionAttachmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TransactionAttachmentsTable> {
+  $$TransactionAttachmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrCandidateJson => $composableBuilder(
+    column: $table.ocrCandidateJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$TransactionsTableTableAnnotationComposer get transactionId {
+    final $$TransactionsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.transactionId,
+          referencedTable: $db.transactionsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$TransactionAttachmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TransactionAttachmentsTable,
+          TransactionAttachmentRow,
+          $$TransactionAttachmentsTableFilterComposer,
+          $$TransactionAttachmentsTableOrderingComposer,
+          $$TransactionAttachmentsTableAnnotationComposer,
+          $$TransactionAttachmentsTableCreateCompanionBuilder,
+          $$TransactionAttachmentsTableUpdateCompanionBuilder,
+          (TransactionAttachmentRow, $$TransactionAttachmentsTableReferences),
+          TransactionAttachmentRow,
+          PrefetchHooks Function({bool transactionId})
+        > {
+  $$TransactionAttachmentsTableTableManager(
+    _$AppDatabase db,
+    $TransactionAttachmentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransactionAttachmentsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$TransactionAttachmentsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TransactionAttachmentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> transactionId = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<Uint8List> bytes = const Value.absent(),
+                Value<String?> ocrCandidateJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TransactionAttachmentsCompanion(
+                id: id,
+                transactionId: transactionId,
+                fileName: fileName,
+                mimeType: mimeType,
+                bytes: bytes,
+                ocrCandidateJson: ocrCandidateJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String transactionId,
+                required String fileName,
+                required String mimeType,
+                required Uint8List bytes,
+                Value<String?> ocrCandidateJson = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TransactionAttachmentsCompanion.insert(
+                id: id,
+                transactionId: transactionId,
+                fileName: fileName,
+                mimeType: mimeType,
+                bytes: bytes,
+                ocrCandidateJson: ocrCandidateJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$TransactionAttachmentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (transactionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.transactionId,
+                                referencedTable:
+                                    $$TransactionAttachmentsTableReferences
+                                        ._transactionIdTable(db),
+                                referencedColumn:
+                                    $$TransactionAttachmentsTableReferences
+                                        ._transactionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TransactionAttachmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TransactionAttachmentsTable,
+      TransactionAttachmentRow,
+      $$TransactionAttachmentsTableFilterComposer,
+      $$TransactionAttachmentsTableOrderingComposer,
+      $$TransactionAttachmentsTableAnnotationComposer,
+      $$TransactionAttachmentsTableCreateCompanionBuilder,
+      $$TransactionAttachmentsTableUpdateCompanionBuilder,
+      (TransactionAttachmentRow, $$TransactionAttachmentsTableReferences),
+      TransactionAttachmentRow,
+      PrefetchHooks Function({bool transactionId})
     >;
 typedef $$BudgetsTableCreateCompanionBuilder =
     BudgetsCompanion Function({
       required String id,
       required String categoryId,
       required double amountLimit,
+      Value<String> currencyCode,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -7229,6 +10521,7 @@ typedef $$BudgetsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> categoryId,
       Value<double> amountLimit,
+      Value<String> currencyCode,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -7272,6 +10565,11 @@ class $$BudgetsTableFilterComposer
 
   ColumnFilters<double> get amountLimit => $composableBuilder(
     column: $table.amountLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7323,6 +10621,11 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7366,6 +10669,11 @@ class $$BudgetsTableAnnotationComposer
 
   GeneratedColumn<double> get amountLimit => $composableBuilder(
     column: $table.amountLimit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
     builder: (column) => column,
   );
 
@@ -7427,12 +10735,14 @@ class $$BudgetsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> categoryId = const Value.absent(),
                 Value<double> amountLimit = const Value.absent(),
+                Value<String> currencyCode = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion(
                 id: id,
                 categoryId: categoryId,
                 amountLimit: amountLimit,
+                currencyCode: currencyCode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -7441,12 +10751,14 @@ class $$BudgetsTableTableManager
                 required String id,
                 required String categoryId,
                 required double amountLimit,
+                Value<String> currencyCode = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion.insert(
                 id: id,
                 categoryId: categoryId,
                 amountLimit: amountLimit,
+                currencyCode: currencyCode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -7524,7 +10836,9 @@ typedef $$BalanceAdjustmentsTableCreateCompanionBuilder =
       required double previousBalance,
       required double newBalance,
       required double deltaAmount,
+      Value<String> currencyCode,
       required String operatorLabel,
+      Value<String?> operatorUid,
       Value<String?> note,
       required DateTime adjustedAt,
       Value<int> rowid,
@@ -7536,7 +10850,9 @@ typedef $$BalanceAdjustmentsTableUpdateCompanionBuilder =
       Value<double> previousBalance,
       Value<double> newBalance,
       Value<double> deltaAmount,
+      Value<String> currencyCode,
       Value<String> operatorLabel,
+      Value<String?> operatorUid,
       Value<String?> note,
       Value<DateTime> adjustedAt,
       Value<int> rowid,
@@ -7602,8 +10918,18 @@ class $$BalanceAdjustmentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get operatorLabel => $composableBuilder(
     column: $table.operatorLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operatorUid => $composableBuilder(
+    column: $table.operatorUid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7670,8 +10996,18 @@ class $$BalanceAdjustmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get operatorLabel => $composableBuilder(
     column: $table.operatorLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operatorUid => $composableBuilder(
+    column: $table.operatorUid,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7736,8 +11072,18 @@ class $$BalanceAdjustmentsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get operatorLabel => $composableBuilder(
     column: $table.operatorLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operatorUid => $composableBuilder(
+    column: $table.operatorUid,
     builder: (column) => column,
   );
 
@@ -7811,7 +11157,9 @@ class $$BalanceAdjustmentsTableTableManager
                 Value<double> previousBalance = const Value.absent(),
                 Value<double> newBalance = const Value.absent(),
                 Value<double> deltaAmount = const Value.absent(),
+                Value<String> currencyCode = const Value.absent(),
                 Value<String> operatorLabel = const Value.absent(),
+                Value<String?> operatorUid = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime> adjustedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7821,7 +11169,9 @@ class $$BalanceAdjustmentsTableTableManager
                 previousBalance: previousBalance,
                 newBalance: newBalance,
                 deltaAmount: deltaAmount,
+                currencyCode: currencyCode,
                 operatorLabel: operatorLabel,
+                operatorUid: operatorUid,
                 note: note,
                 adjustedAt: adjustedAt,
                 rowid: rowid,
@@ -7833,7 +11183,9 @@ class $$BalanceAdjustmentsTableTableManager
                 required double previousBalance,
                 required double newBalance,
                 required double deltaAmount,
+                Value<String> currencyCode = const Value.absent(),
                 required String operatorLabel,
+                Value<String?> operatorUid = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 required DateTime adjustedAt,
                 Value<int> rowid = const Value.absent(),
@@ -7843,7 +11195,9 @@ class $$BalanceAdjustmentsTableTableManager
                 previousBalance: previousBalance,
                 newBalance: newBalance,
                 deltaAmount: deltaAmount,
+                currencyCode: currencyCode,
                 operatorLabel: operatorLabel,
+                operatorUid: operatorUid,
                 note: note,
                 adjustedAt: adjustedAt,
                 rowid: rowid,
@@ -9293,6 +12647,963 @@ typedef $$CashFlowRulesTableProcessedTableManager =
       CashFlowRuleRow,
       PrefetchHooks Function({bool accountId, bool categoryId})
     >;
+typedef $$SyncMetadataTableCreateCompanionBuilder =
+    SyncMetadataCompanion Function({
+      required String entityType,
+      required String entityId,
+      required String scopeType,
+      Value<String?> scopeId,
+      Value<int> revision,
+      Value<DateTime?> remoteUpdatedAt,
+      Value<DateTime?> lastSyncedAt,
+      Value<int> rowid,
+    });
+typedef $$SyncMetadataTableUpdateCompanionBuilder =
+    SyncMetadataCompanion Function({
+      Value<String> entityType,
+      Value<String> entityId,
+      Value<String> scopeType,
+      Value<String?> scopeId,
+      Value<int> revision,
+      Value<DateTime?> remoteUpdatedAt,
+      Value<DateTime?> lastSyncedAt,
+      Value<int> rowid,
+    });
+
+class $$SyncMetadataTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeType => $composableBuilder(
+    column: $table.scopeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeId => $composableBuilder(
+    column: $table.scopeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get remoteUpdatedAt => $composableBuilder(
+    column: $table.remoteUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncMetadataTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeType => $composableBuilder(
+    column: $table.scopeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeId => $composableBuilder(
+    column: $table.scopeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get remoteUpdatedAt => $composableBuilder(
+    column: $table.remoteUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncMetadataTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get scopeType =>
+      $composableBuilder(column: $table.scopeType, builder: (column) => column);
+
+  GeneratedColumn<String> get scopeId =>
+      $composableBuilder(column: $table.scopeId, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get remoteUpdatedAt => $composableBuilder(
+    column: $table.remoteUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncMetadataTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncMetadataTable,
+          SyncMetadataRow,
+          $$SyncMetadataTableFilterComposer,
+          $$SyncMetadataTableOrderingComposer,
+          $$SyncMetadataTableAnnotationComposer,
+          $$SyncMetadataTableCreateCompanionBuilder,
+          $$SyncMetadataTableUpdateCompanionBuilder,
+          (
+            SyncMetadataRow,
+            BaseReferences<_$AppDatabase, $SyncMetadataTable, SyncMetadataRow>,
+          ),
+          SyncMetadataRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncMetadataTableTableManager(_$AppDatabase db, $SyncMetadataTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncMetadataTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncMetadataTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncMetadataTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entityType = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> scopeType = const Value.absent(),
+                Value<String?> scopeId = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<DateTime?> remoteUpdatedAt = const Value.absent(),
+                Value<DateTime?> lastSyncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetadataCompanion(
+                entityType: entityType,
+                entityId: entityId,
+                scopeType: scopeType,
+                scopeId: scopeId,
+                revision: revision,
+                remoteUpdatedAt: remoteUpdatedAt,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entityType,
+                required String entityId,
+                required String scopeType,
+                Value<String?> scopeId = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<DateTime?> remoteUpdatedAt = const Value.absent(),
+                Value<DateTime?> lastSyncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetadataCompanion.insert(
+                entityType: entityType,
+                entityId: entityId,
+                scopeType: scopeType,
+                scopeId: scopeId,
+                revision: revision,
+                remoteUpdatedAt: remoteUpdatedAt,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncMetadataTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncMetadataTable,
+      SyncMetadataRow,
+      $$SyncMetadataTableFilterComposer,
+      $$SyncMetadataTableOrderingComposer,
+      $$SyncMetadataTableAnnotationComposer,
+      $$SyncMetadataTableCreateCompanionBuilder,
+      $$SyncMetadataTableUpdateCompanionBuilder,
+      (
+        SyncMetadataRow,
+        BaseReferences<_$AppDatabase, $SyncMetadataTable, SyncMetadataRow>,
+      ),
+      SyncMetadataRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncOutboxTableCreateCompanionBuilder =
+    SyncOutboxCompanion Function({
+      required String id,
+      required String entityType,
+      required String entityId,
+      required String operation,
+      required String scopeType,
+      Value<String?> scopeId,
+      Value<int> baseRevision,
+      Value<String?> payloadJson,
+      required DateTime createdAt,
+      Value<int> attemptCount,
+      Value<String?> lastError,
+      Value<DateTime?> nextAttemptAt,
+      Value<int> rowid,
+    });
+typedef $$SyncOutboxTableUpdateCompanionBuilder =
+    SyncOutboxCompanion Function({
+      Value<String> id,
+      Value<String> entityType,
+      Value<String> entityId,
+      Value<String> operation,
+      Value<String> scopeType,
+      Value<String?> scopeId,
+      Value<int> baseRevision,
+      Value<String?> payloadJson,
+      Value<DateTime> createdAt,
+      Value<int> attemptCount,
+      Value<String?> lastError,
+      Value<DateTime?> nextAttemptAt,
+      Value<int> rowid,
+    });
+
+class $$SyncOutboxTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeType => $composableBuilder(
+    column: $table.scopeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeId => $composableBuilder(
+    column: $table.scopeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseRevision => $composableBuilder(
+    column: $table.baseRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncOutboxTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeType => $composableBuilder(
+    column: $table.scopeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeId => $composableBuilder(
+    column: $table.scopeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseRevision => $composableBuilder(
+    column: $table.baseRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncOutboxTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get scopeType =>
+      $composableBuilder(column: $table.scopeType, builder: (column) => column);
+
+  GeneratedColumn<String> get scopeId =>
+      $composableBuilder(column: $table.scopeId, builder: (column) => column);
+
+  GeneratedColumn<int> get baseRevision => $composableBuilder(
+    column: $table.baseRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncOutboxTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncOutboxTable,
+          SyncOutboxRow,
+          $$SyncOutboxTableFilterComposer,
+          $$SyncOutboxTableOrderingComposer,
+          $$SyncOutboxTableAnnotationComposer,
+          $$SyncOutboxTableCreateCompanionBuilder,
+          $$SyncOutboxTableUpdateCompanionBuilder,
+          (
+            SyncOutboxRow,
+            BaseReferences<_$AppDatabase, $SyncOutboxTable, SyncOutboxRow>,
+          ),
+          SyncOutboxRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncOutboxTableTableManager(_$AppDatabase db, $SyncOutboxTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncOutboxTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncOutboxTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncOutboxTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> operation = const Value.absent(),
+                Value<String> scopeType = const Value.absent(),
+                Value<String?> scopeId = const Value.absent(),
+                Value<int> baseRevision = const Value.absent(),
+                Value<String?> payloadJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncOutboxCompanion(
+                id: id,
+                entityType: entityType,
+                entityId: entityId,
+                operation: operation,
+                scopeType: scopeType,
+                scopeId: scopeId,
+                baseRevision: baseRevision,
+                payloadJson: payloadJson,
+                createdAt: createdAt,
+                attemptCount: attemptCount,
+                lastError: lastError,
+                nextAttemptAt: nextAttemptAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String entityType,
+                required String entityId,
+                required String operation,
+                required String scopeType,
+                Value<String?> scopeId = const Value.absent(),
+                Value<int> baseRevision = const Value.absent(),
+                Value<String?> payloadJson = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> attemptCount = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncOutboxCompanion.insert(
+                id: id,
+                entityType: entityType,
+                entityId: entityId,
+                operation: operation,
+                scopeType: scopeType,
+                scopeId: scopeId,
+                baseRevision: baseRevision,
+                payloadJson: payloadJson,
+                createdAt: createdAt,
+                attemptCount: attemptCount,
+                lastError: lastError,
+                nextAttemptAt: nextAttemptAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncOutboxTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncOutboxTable,
+      SyncOutboxRow,
+      $$SyncOutboxTableFilterComposer,
+      $$SyncOutboxTableOrderingComposer,
+      $$SyncOutboxTableAnnotationComposer,
+      $$SyncOutboxTableCreateCompanionBuilder,
+      $$SyncOutboxTableUpdateCompanionBuilder,
+      (
+        SyncOutboxRow,
+        BaseReferences<_$AppDatabase, $SyncOutboxTable, SyncOutboxRow>,
+      ),
+      SyncOutboxRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncConflictsTableCreateCompanionBuilder =
+    SyncConflictsCompanion Function({
+      required String id,
+      required String entityType,
+      required String entityId,
+      required String scopeType,
+      Value<String?> scopeId,
+      Value<String> localOperation,
+      Value<String?> localPayloadJson,
+      Value<String?> remotePayloadJson,
+      required int localRevision,
+      required int remoteRevision,
+      required DateTime detectedAt,
+      Value<String?> resolution,
+      Value<DateTime?> resolvedAt,
+      Value<int> rowid,
+    });
+typedef $$SyncConflictsTableUpdateCompanionBuilder =
+    SyncConflictsCompanion Function({
+      Value<String> id,
+      Value<String> entityType,
+      Value<String> entityId,
+      Value<String> scopeType,
+      Value<String?> scopeId,
+      Value<String> localOperation,
+      Value<String?> localPayloadJson,
+      Value<String?> remotePayloadJson,
+      Value<int> localRevision,
+      Value<int> remoteRevision,
+      Value<DateTime> detectedAt,
+      Value<String?> resolution,
+      Value<DateTime?> resolvedAt,
+      Value<int> rowid,
+    });
+
+class $$SyncConflictsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTable> {
+  $$SyncConflictsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeType => $composableBuilder(
+    column: $table.scopeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeId => $composableBuilder(
+    column: $table.scopeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localOperation => $composableBuilder(
+    column: $table.localOperation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPayloadJson => $composableBuilder(
+    column: $table.localPayloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remotePayloadJson => $composableBuilder(
+    column: $table.remotePayloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localRevision => $composableBuilder(
+    column: $table.localRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteRevision => $composableBuilder(
+    column: $table.remoteRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get resolvedAt => $composableBuilder(
+    column: $table.resolvedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncConflictsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTable> {
+  $$SyncConflictsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeType => $composableBuilder(
+    column: $table.scopeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeId => $composableBuilder(
+    column: $table.scopeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localOperation => $composableBuilder(
+    column: $table.localOperation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPayloadJson => $composableBuilder(
+    column: $table.localPayloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remotePayloadJson => $composableBuilder(
+    column: $table.remotePayloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get localRevision => $composableBuilder(
+    column: $table.localRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remoteRevision => $composableBuilder(
+    column: $table.remoteRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get resolvedAt => $composableBuilder(
+    column: $table.resolvedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncConflictsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTable> {
+  $$SyncConflictsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get scopeType =>
+      $composableBuilder(column: $table.scopeType, builder: (column) => column);
+
+  GeneratedColumn<String> get scopeId =>
+      $composableBuilder(column: $table.scopeId, builder: (column) => column);
+
+  GeneratedColumn<String> get localOperation => $composableBuilder(
+    column: $table.localOperation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localPayloadJson => $composableBuilder(
+    column: $table.localPayloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remotePayloadJson => $composableBuilder(
+    column: $table.remotePayloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get localRevision => $composableBuilder(
+    column: $table.localRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remoteRevision => $composableBuilder(
+    column: $table.remoteRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get resolvedAt => $composableBuilder(
+    column: $table.resolvedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncConflictsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncConflictsTable,
+          SyncConflictRow,
+          $$SyncConflictsTableFilterComposer,
+          $$SyncConflictsTableOrderingComposer,
+          $$SyncConflictsTableAnnotationComposer,
+          $$SyncConflictsTableCreateCompanionBuilder,
+          $$SyncConflictsTableUpdateCompanionBuilder,
+          (
+            SyncConflictRow,
+            BaseReferences<_$AppDatabase, $SyncConflictsTable, SyncConflictRow>,
+          ),
+          SyncConflictRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncConflictsTableTableManager(_$AppDatabase db, $SyncConflictsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncConflictsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncConflictsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncConflictsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> scopeType = const Value.absent(),
+                Value<String?> scopeId = const Value.absent(),
+                Value<String> localOperation = const Value.absent(),
+                Value<String?> localPayloadJson = const Value.absent(),
+                Value<String?> remotePayloadJson = const Value.absent(),
+                Value<int> localRevision = const Value.absent(),
+                Value<int> remoteRevision = const Value.absent(),
+                Value<DateTime> detectedAt = const Value.absent(),
+                Value<String?> resolution = const Value.absent(),
+                Value<DateTime?> resolvedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncConflictsCompanion(
+                id: id,
+                entityType: entityType,
+                entityId: entityId,
+                scopeType: scopeType,
+                scopeId: scopeId,
+                localOperation: localOperation,
+                localPayloadJson: localPayloadJson,
+                remotePayloadJson: remotePayloadJson,
+                localRevision: localRevision,
+                remoteRevision: remoteRevision,
+                detectedAt: detectedAt,
+                resolution: resolution,
+                resolvedAt: resolvedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String entityType,
+                required String entityId,
+                required String scopeType,
+                Value<String?> scopeId = const Value.absent(),
+                Value<String> localOperation = const Value.absent(),
+                Value<String?> localPayloadJson = const Value.absent(),
+                Value<String?> remotePayloadJson = const Value.absent(),
+                required int localRevision,
+                required int remoteRevision,
+                required DateTime detectedAt,
+                Value<String?> resolution = const Value.absent(),
+                Value<DateTime?> resolvedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncConflictsCompanion.insert(
+                id: id,
+                entityType: entityType,
+                entityId: entityId,
+                scopeType: scopeType,
+                scopeId: scopeId,
+                localOperation: localOperation,
+                localPayloadJson: localPayloadJson,
+                remotePayloadJson: remotePayloadJson,
+                localRevision: localRevision,
+                remoteRevision: remoteRevision,
+                detectedAt: detectedAt,
+                resolution: resolution,
+                resolvedAt: resolvedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncConflictsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncConflictsTable,
+      SyncConflictRow,
+      $$SyncConflictsTableFilterComposer,
+      $$SyncConflictsTableOrderingComposer,
+      $$SyncConflictsTableAnnotationComposer,
+      $$SyncConflictsTableCreateCompanionBuilder,
+      $$SyncConflictsTableUpdateCompanionBuilder,
+      (
+        SyncConflictRow,
+        BaseReferences<_$AppDatabase, $SyncConflictsTable, SyncConflictRow>,
+      ),
+      SyncConflictRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9305,6 +13616,11 @@ class $AppDatabaseManager {
       $$SubcategoriesTableTableManager(_db, _db.subcategories);
   $$TransactionsTableTableTableManager get transactionsTable =>
       $$TransactionsTableTableTableManager(_db, _db.transactionsTable);
+  $$TransactionAttachmentsTableTableManager get transactionAttachments =>
+      $$TransactionAttachmentsTableTableManager(
+        _db,
+        _db.transactionAttachments,
+      );
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
   $$BalanceAdjustmentsTableTableManager get balanceAdjustments =>
@@ -9313,4 +13629,10 @@ class $AppDatabaseManager {
       $$TransactionTemplatesTableTableManager(_db, _db.transactionTemplates);
   $$CashFlowRulesTableTableManager get cashFlowRules =>
       $$CashFlowRulesTableTableManager(_db, _db.cashFlowRules);
+  $$SyncMetadataTableTableManager get syncMetadata =>
+      $$SyncMetadataTableTableManager(_db, _db.syncMetadata);
+  $$SyncOutboxTableTableManager get syncOutbox =>
+      $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
+  $$SyncConflictsTableTableManager get syncConflicts =>
+      $$SyncConflictsTableTableManager(_db, _db.syncConflicts);
 }

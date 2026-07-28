@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/categories/category_providers.dart';
+import '../../../core/firebase/firebase_runtime.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/screenshots/screenshot_detection_setting_controller.dart';
 import '../../../core/security/app_lock_controller.dart';
@@ -12,6 +13,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/domain/auth_repository.dart';
+import '../../sync/application/sync_controller.dart';
+import '../../sync/domain/sync_models.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -26,6 +30,7 @@ class SettingsPage extends ConsumerWidget {
     final raspState = ref.watch(raspControllerProvider).value;
     final l10n = AppLocalizations.of(context)!;
     final session = ref.watch(authControllerProvider).value;
+    final syncSummary = ref.watch(syncControllerProvider).value;
     final categories = ref.watch(categoryListProvider).value ?? const [];
     final subcategoryCount = categories.fold<int>(
       0,
@@ -164,6 +169,23 @@ class SettingsPage extends ConsumerWidget {
           _SettingsCard(
             rows: [
               _SettingsRowData(
+                icon: _syncStatusIcon(
+                  syncSummary?.status ?? SyncStatus.localOnly,
+                ),
+                title: l10n.settingsCloudSyncTitle,
+                subtitle: _syncSummaryLabel(l10n, syncSummary),
+                onTap: () => context.push(AppRoutes.syncStatus),
+              ),
+              if (session != null && !session.isCloudBacked)
+                _SettingsRowData(
+                  icon: Icons.cloud_queue_outlined,
+                  title: l10n.settingsCloudIdentityTitle,
+                  subtitle: FirebaseRuntime.isAvailable
+                      ? l10n.settingsCloudIdentitySubtitle
+                      : l10n.settingsCloudIdentityUnavailableSubtitle,
+                  onTap: () => _enableCloudIdentity(context, ref),
+                ),
+              _SettingsRowData(
                 icon: Icons.download_outlined,
                 title: l10n.settingsDataTransferTitle,
                 subtitle: l10n.settingsDataTransferSubtitle,
@@ -268,8 +290,12 @@ class SettingsPage extends ConsumerWidget {
               _SettingsRowData(
                 icon: Icons.center_focus_weak_outlined,
                 title: l10n.settingsOcrTitle,
-                subtitle: l10n.settingsOcrUnavailableSubtitle,
-                trailing: l10n.settingsRequiresFirebaseLabel,
+                subtitle: FirebaseRuntime.isAvailable
+                    ? l10n.settingsOcrAvailableSubtitle
+                    : l10n.settingsOcrUnavailableSubtitle,
+                trailing: FirebaseRuntime.isAvailable
+                    ? l10n.settingsEnabledLabel
+                    : l10n.settingsRequiresFirebaseLabel,
                 onTap: () => _showCloudFeatureInfo(context),
               ),
               _SettingsRowData(
@@ -322,6 +348,59 @@ class SettingsPage extends ConsumerWidget {
     return l10n.raspStatusNormal;
   }
 
+  String _syncSummaryLabel(AppLocalizations l10n, SyncSummary? summary) {
+    if (summary == null) {
+      return l10n.settingsSyncStatusLoading;
+    }
+    final status = switch (summary.status) {
+      SyncStatus.unavailable => l10n.syncStatusUnavailable,
+      SyncStatus.localOnly => l10n.syncStatusLocalOnly,
+      SyncStatus.offline => l10n.syncStatusOffline,
+      SyncStatus.queued => l10n.syncStatusQueued,
+      SyncStatus.idle => l10n.syncStatusIdle,
+      SyncStatus.syncing => l10n.syncStatusSyncing,
+      SyncStatus.conflict => l10n.syncStatusConflict,
+      SyncStatus.error => l10n.syncStatusError,
+    };
+    return summary.pendingCount == 0
+        ? status
+        : l10n.settingsSyncStatusWithPending(status, summary.pendingCount);
+  }
+
+  IconData _syncStatusIcon(SyncStatus status) {
+    return switch (status) {
+      SyncStatus.unavailable => Icons.cloud_off_outlined,
+      SyncStatus.localOnly => Icons.cloud_queue_outlined,
+      SyncStatus.offline => Icons.wifi_off_outlined,
+      SyncStatus.queued => Icons.cloud_upload_outlined,
+      SyncStatus.idle => Icons.cloud_done_outlined,
+      SyncStatus.syncing => Icons.cloud_sync_outlined,
+      SyncStatus.conflict => Icons.compare_arrows,
+      SyncStatus.error => Icons.error_outline,
+    };
+  }
+
+  Future<void> _enableCloudIdentity(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await ref.read(authControllerProvider.notifier).enableCloudIdentity();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.settingsCloudIdentityEnabledMessage)),
+      );
+    } on CloudIdentityUnavailableException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.loginFirebaseUnavailableMessage)),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.settingsCloudIdentityFailedMessage)),
+      );
+    }
+  }
+
   Future<void> _showRaspDetails(BuildContext context, RaspState state) async {
     final l10n = AppLocalizations.of(context)!;
     await showDialog<void>(
@@ -359,7 +438,11 @@ class SettingsPage extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.settingsOcrTitle),
-        content: Text(l10n.settingsOcrConfigurationMessage),
+        content: Text(
+          FirebaseRuntime.isAvailable
+              ? l10n.settingsOcrAvailableMessage
+              : l10n.settingsOcrConfigurationMessage,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),

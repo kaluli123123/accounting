@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/categories/category_providers.dart';
 import '../../../core/categories/category_display_name.dart';
 import '../../../core/categories/domain/category.dart';
+import '../../../core/categories/domain/category_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -12,7 +13,6 @@ import '../../../l10n/app_localizations.dart';
 /// 一级/二级分类的增删和拖拽排序已接入本地 Drift 仓库并持久化。
 /// 顶部"编辑"/"完成"按钮切换编辑态：非编辑态只读展示，编辑态下一级分类
 /// 侧边栏和二级分类 chip 都会抖动，并显示删除小红点/x，可拖拽调整顺序。
-/// 一级分类改名(原 SnackBar 占位)不在本次改动范围内，见 CLAUDE.md/AGENTS.md。
 class CategoryManagementPage extends ConsumerStatefulWidget {
   const CategoryManagementPage({super.key});
 
@@ -60,7 +60,11 @@ class _CategoryManagementPageState
   }
 
   /// 弹出一个输入分类名称的对话框，取消返回 null，确认返回去除首尾空白后的非空名称。
-  Future<String?> _promptForName(String title) {
+  Future<String?> _promptForName(
+    String title, {
+    String? initialValue,
+    String? confirmLabel,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     return showDialog<String>(
       context: context,
@@ -68,8 +72,9 @@ class _CategoryManagementPageState
         title: title,
         hint: l10n.categoryNameFieldHint,
         cancelLabel: l10n.categoryDialogCancel,
-        confirmLabel: l10n.categoryDialogAdd,
+        confirmLabel: confirmLabel ?? l10n.categoryDialogAdd,
         requiredError: l10n.categoryNameRequiredError,
+        initialValue: initialValue,
       ),
     );
   }
@@ -118,9 +123,30 @@ class _CategoryManagementPageState
       message: l10n.categoryDeleteLevel1Message(displayName),
     );
     if (!confirmed) return;
-    await ref.read(categoryListProvider.notifier).deleteCategory(category.id);
+    try {
+      await ref.read(categoryListProvider.notifier).deleteCategory(category.id);
+    } on CategoryInUseException {
+      if (!mounted) return;
+      _notice(l10n.categoryDeleteInUseMessage);
+      return;
+    }
     if (!mounted) return;
     _notice(l10n.categoryDeletedLevel1Snackbar(displayName));
+  }
+
+  Future<void> _handleRenameCategory(Category category) async {
+    final l10n = AppLocalizations.of(context)!;
+    final name = await _promptForName(
+      l10n.categoryRenameLevel1Title,
+      initialValue: categoryDisplayName(l10n, category),
+      confirmLabel: l10n.categoryDialogSave,
+    );
+    if (name == null || name == category.name) return;
+    await ref
+        .read(categoryListProvider.notifier)
+        .renameCategory(category.id, name);
+    if (!mounted) return;
+    _notice(l10n.categoryRenamedLevel1Snackbar(name));
   }
 
   Future<void> _handleAddSubcategory(Category active) async {
@@ -150,6 +176,24 @@ class _CategoryManagementPageState
         .deleteSubcategory(active.id, sub.id);
     if (!mounted) return;
     _notice(l10n.categoryDeletedLevel2Snackbar(displayName));
+  }
+
+  Future<void> _handleRenameSubcategory(
+    Category active,
+    Subcategory subcategory,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final name = await _promptForName(
+      l10n.categoryRenameLevel2Title,
+      initialValue: subcategoryDisplayName(l10n, subcategory),
+      confirmLabel: l10n.categoryDialogSave,
+    );
+    if (name == null || name == subcategory.name) return;
+    await ref
+        .read(categoryListProvider.notifier)
+        .renameSubcategory(active.id, subcategory.id, name);
+    if (!mounted) return;
+    _notice(l10n.categoryRenamedLevel2Snackbar(name));
   }
 
   @override
@@ -302,12 +346,25 @@ class _CategoryManagementPageState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  categoryDisplayName(l10n, active),
-                                  style: TextStyle(
-                                    fontSize: 14.sp,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        categoryDisplayName(l10n, active),
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    if (_editMode)
+                                      IconButton(
+                                        tooltip: l10n.categoryRenameAction,
+                                        onPressed: () =>
+                                            _handleRenameCategory(active),
+                                        icon: const Icon(Icons.edit_outlined),
+                                      ),
+                                  ],
                                 ),
                                 SizedBox(height: 10.h),
                                 // 用 Wrap 而不是 GridView：GridView 等分列宽会把"早餐晚餐"这种
@@ -371,7 +428,7 @@ class _CategoryManagementPageState
   /// 拖拽换位时通过 index 直接和目标位置的 index 交换顺序。
   Widget _buildSubcategoryChip(Category active, Subcategory sub, int index) {
     final l10n = AppLocalizations.of(context)!;
-    final chip = Chip(
+    final baseChip = Chip(
       label: Text(
         subcategoryDisplayName(l10n, sub),
         style: TextStyle(fontSize: 12.sp),
@@ -379,6 +436,15 @@ class _CategoryManagementPageState
       deleteIcon: Icon(Icons.cancel, size: 16.sp),
       onDeleted: _editMode ? () => _handleDeleteSubcategory(active, sub) : null,
     );
+    final chip = _editMode
+        ? Tooltip(
+            message: l10n.categoryRenameAction,
+            child: GestureDetector(
+              onTap: () => _handleRenameSubcategory(active, sub),
+              child: baseChip,
+            ),
+          )
+        : baseChip;
     if (!_editMode) {
       return KeyedSubtree(key: ValueKey(sub.id), child: chip);
     }
@@ -515,6 +581,7 @@ class _NameInputDialog extends StatefulWidget {
     required this.cancelLabel,
     required this.confirmLabel,
     required this.requiredError,
+    this.initialValue,
   });
 
   final String title;
@@ -522,13 +589,20 @@ class _NameInputDialog extends StatefulWidget {
   final String cancelLabel;
   final String confirmLabel;
   final String requiredError;
+  final String? initialValue;
 
   @override
   State<_NameInputDialog> createState() => _NameInputDialogState();
 }
 
 class _NameInputDialogState extends State<_NameInputDialog> {
-  final _controller = TextEditingController();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
 
   @override
   void dispose() {

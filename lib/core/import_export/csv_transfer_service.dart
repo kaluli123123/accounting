@@ -15,6 +15,7 @@ enum CsvImportIssueCode {
   invalidColumnCount,
   invalidDate,
   invalidType,
+  invalidStatus,
   invalidAmount,
   invalidCurrency,
   currencyMismatch,
@@ -80,6 +81,7 @@ class CsvTransferService {
   static const headers = <String>[
     'occurredAt',
     'type',
+    'status',
     'amount',
     'currencyCode',
     'categoryId',
@@ -287,6 +289,7 @@ class CsvTransferService {
         [
           transaction.occurredAt.toIso8601String(),
           transaction.type.name,
+          transaction.status.name,
           transaction.amount,
           transaction.currencyCode,
           transaction.categoryId ?? '',
@@ -333,6 +336,16 @@ class CsvTransferService {
         ),
       );
     }
+    final status = _parseStatus(row['status'] ?? '');
+    if (status == null) {
+      issues.add(
+        CsvImportIssue(
+          rowNumber: rowNumber,
+          code: CsvImportIssueCode.invalidStatus,
+          value: row['status'],
+        ),
+      );
+    }
     final amount = double.tryParse(row['amount'] ?? '');
     if (amount == null || !amount.isFinite || amount <= 0) {
       issues.add(
@@ -344,7 +357,7 @@ class CsvTransferService {
       );
     }
     var currencyCode = (row['currencyCode'] ?? '').toUpperCase();
-    if (type == null) {
+    if (type == null || status == null) {
       return null;
     }
 
@@ -452,6 +465,7 @@ class CsvTransferService {
       amount: amount,
       currencyCode: currencyCode,
       occurredAt: occurredAt,
+      status: status,
       categoryId: categoryId,
       accountId: accountId,
       fromAccountId: fromAccountId,
@@ -504,11 +518,18 @@ class CsvTransferService {
     _ => null,
   };
 
+  TransactionStatus? _parseStatus(String value) => switch (value) {
+    '' || 'settled' || '已结算' => TransactionStatus.settled,
+    'pending' || '待处理' => TransactionStatus.pending,
+    _ => null,
+  };
+
   String? _nullIfEmpty(String? value) =>
       value == null || value.isEmpty ? null : value;
 
   String _transactionFingerprint(Transaction transaction) => _fingerprint(
     type: transaction.type,
+    status: transaction.status,
     amount: transaction.amount,
     currencyCode: transaction.currencyCode,
     occurredAt: transaction.occurredAt,
@@ -522,6 +543,7 @@ class CsvTransferService {
 
   String _draftFingerprint(TransactionDraft draft) => _fingerprint(
     type: draft.type,
+    status: draft.status,
     amount: draft.amount,
     currencyCode: draft.currencyCode,
     occurredAt: draft.occurredAt,
@@ -535,6 +557,7 @@ class CsvTransferService {
 
   String _fingerprint({
     required TransactionType type,
+    required TransactionStatus status,
     required double amount,
     required String currencyCode,
     required DateTime occurredAt,
@@ -546,6 +569,7 @@ class CsvTransferService {
     String? note,
   }) => [
     type.name,
+    status.name,
     amount.toString(),
     currencyCode,
     occurredAt.toIso8601String(),
@@ -672,15 +696,16 @@ List<List<String>> _convertLegacyExcelRows(List<List<String>> rows) {
     converted.add([
       source['日期'] ?? '',
       source['类型'] ?? '',
+      source['状态'] ?? TransactionStatus.settled.name,
       source['金额'] ?? '',
-      '',
-      '',
+      source['币种'] ?? '',
+      source['分类ID'] ?? '',
       source['分类'] ?? '',
-      '',
-      isTransfer ? '' : (source['转出账户'] ?? ''),
-      '',
+      isTransfer ? '' : (source['账户ID'] ?? ''),
+      isTransfer ? '' : (source['账户'] ?? source['转出账户'] ?? ''),
+      isTransfer ? (source['转出账户ID'] ?? '') : '',
       isTransfer ? (source['转出账户'] ?? '') : '',
-      '',
+      source['转入账户ID'] ?? '',
       source['转入账户'] ?? '',
       source['商家'] ?? '',
       source['备注'] ?? '',

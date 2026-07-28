@@ -6,6 +6,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/import_export/csv_transfer_service.dart';
 import '../../../core/import_export/structured_backup_exporter.dart';
 import '../../accounts/domain/account_repository.dart';
+import '../../sync/domain/sync_repository.dart';
 import '../../transactions/domain/transaction_repository.dart';
 
 part 'csv_transfer_providers.g.dart';
@@ -20,8 +21,11 @@ CsvTransferService csvTransferService(Ref ref) {
   );
 }
 
-/// 完整结构化备份导出器，直接共享组合根中的同一数据库连接。
+/// 完整结构化备份服务，直接共享组合根中的同一数据库连接。
 @riverpod
-StructuredBackupExporter structuredBackupExporter(Ref ref) {
-  return StructuredBackupExporter(getIt<AppDatabase>());
+StructuredBackupService structuredBackupService(Ref ref) {
+  return StructuredBackupService(
+    getIt<AppDatabase>(),
+    getIt<SyncMutationRecorder>(),
+  );
 }

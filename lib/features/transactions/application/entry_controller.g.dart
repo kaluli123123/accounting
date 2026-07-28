@@ -8,21 +8,18 @@ part of 'entry_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// 记账弹窗的保存动作：组装一笔 [Transaction] 写入仓库，并按类型联动
-/// 更新对应账户的余额(支出减/收入加/转账两个账户各改一边)。不持有列表
-/// 状态，只是一次性命令，用完即弃(非 keepAlive)。
+/// 记账弹窗的保存动作：把新增或编辑命令交给交易仓库，仓库在同一个数据库
+/// 事务内写流水并联动账户余额。不持有列表状态，只是一次性命令。
 
 @ProviderFor(EntryController)
 final entryControllerProvider = EntryControllerProvider._();
 
-/// 记账弹窗的保存动作：组装一笔 [Transaction] 写入仓库，并按类型联动
-/// 更新对应账户的余额(支出减/收入加/转账两个账户各改一边)。不持有列表
-/// 状态，只是一次性命令，用完即弃(非 keepAlive)。
+/// 记账弹窗的保存动作：把新增或编辑命令交给交易仓库，仓库在同一个数据库
+/// 事务内写流水并联动账户余额。不持有列表状态，只是一次性命令。
 final class EntryControllerProvider
     extends $NotifierProvider<EntryController, void> {
-  /// 记账弹窗的保存动作：组装一笔 [Transaction] 写入仓库，并按类型联动
-  /// 更新对应账户的余额(支出减/收入加/转账两个账户各改一边)。不持有列表
-  /// 状态，只是一次性命令，用完即弃(非 keepAlive)。
+  /// 记账弹窗的保存动作：把新增或编辑命令交给交易仓库，仓库在同一个数据库
+  /// 事务内写流水并联动账户余额。不持有列表状态，只是一次性命令。
   EntryControllerProvider._()
     : super(
         from: null,
@@ -50,11 +47,10 @@ final class EntryControllerProvider
   }
 }
 
-String _$entryControllerHash() => r'9511426b56414cc6e00428bb18a89cbfea287dfb';
+String _$entryControllerHash() => r'e6f999039ff42df3edf45a67e31287abf555cd84';
 
-/// 记账弹窗的保存动作：组装一笔 [Transaction] 写入仓库，并按类型联动
-/// 更新对应账户的余额(支出减/收入加/转账两个账户各改一边)。不持有列表
-/// 状态，只是一次性命令，用完即弃(非 keepAlive)。
+/// 记账弹窗的保存动作：把新增或编辑命令交给交易仓库，仓库在同一个数据库
+/// 事务内写流水并联动账户余额。不持有列表状态，只是一次性命令。
 
 abstract class _$EntryController extends $Notifier<void> {
   void build();

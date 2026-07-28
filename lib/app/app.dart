@@ -6,6 +6,7 @@ import '../core/router/app_router.dart';
 import '../core/security/app_security_layer.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_mode_controller.dart';
+import '../features/sync/application/sync_controller.dart';
 import '../l10n/app_localizations.dart';
 
 /// 设计基准取 375x812pt(iPhone X/XS/11 Pro/12/13 mini 的逻辑分辨率，
@@ -18,6 +19,7 @@ class App extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(syncControllerProvider);
     final router = ref.watch(appRouterProvider);
     final themeMode =
         ref.watch(themeModeControllerProvider).value ?? ThemeMode.system;

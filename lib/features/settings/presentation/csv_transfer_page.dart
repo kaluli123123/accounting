@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/import_export/csv_transfer_service.dart';
+import '../../../core/import_export/structured_backup_exporter.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/sharing/wechat_file_share_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/period_range.dart';
@@ -26,6 +28,7 @@ class CsvTransferPage extends ConsumerStatefulWidget {
 
 class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
   CsvImportPreview? _preview;
+  StructuredBackupPreview? _backupPreview;
   late Future<List<ImportBatch>> _batches;
   String _range = 'month';
   DateTimeRange? _customRange;
@@ -209,10 +212,41 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
     }
   }
 
+  Future<void> _exportToWeChat() async {
+    setState(() => _busy = true);
+    try {
+      final period = PeriodRange.of(_range, customRange: _customRange);
+      final bytes = await ref
+          .read(csvTransferServiceProvider)
+          .export(period.start, period.end);
+      final fileName =
+          'accounting_${_formatDate(period.start)}_${_formatDate(period.end)}.csv';
+      await const WeChatFileShareService().share(
+        bytes: bytes,
+        fileName: fileName,
+      );
+    } on WeChatFileShareException catch (error) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final message = error.reason == WeChatFileShareFailure.launchRejected
+          ? l10n.weChatFileShareLaunchFailedMessage
+          : l10n.weChatFileShareUnavailableMessage;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   Future<void> _exportStructuredBackup() async {
     setState(() => _busy = true);
     try {
-      final bytes = await ref.read(structuredBackupExporterProvider).export();
+      final bytes = await ref.read(structuredBackupServiceProvider).export();
       final fileName = 'accounting_backup_${_formatDate(DateTime.now())}.json';
       await SharePlus.instance.share(
         ShareParams(
@@ -232,6 +266,85 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
       if (mounted) {
         setState(() => _busy = false);
       }
+    }
+  }
+
+  /// 选择 JSON 备份并执行完整格式、字段和跨表引用校验，只展示不写入。
+  Future<void> _selectStructuredBackup() async {
+    setState(() => _busy = true);
+    try {
+      final l10n = AppLocalizations.of(context)!;
+      final file = await openFile(
+        acceptedTypeGroups: [
+          XTypeGroup(
+            label: l10n.structuredBackupFileTypeLabel,
+            extensions: const ['json'],
+            mimeTypes: const ['application/json'],
+          ),
+        ],
+      );
+      if (file == null) return;
+      final preview = ref
+          .read(structuredBackupServiceProvider)
+          .preview(await file.readAsBytes());
+      if (mounted) setState(() => _backupPreview = preview);
+    } on FormatException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.structuredBackupInvalidMessage,
+          ),
+        ),
+      );
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 二次确认后原子替换全部本地账本；恢复失败时数据库事务会完整回滚。
+  Future<void> _restoreStructuredBackup() async {
+    final preview = _backupPreview;
+    if (preview == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.structuredBackupRestoreConfirmTitle),
+            content: Text(l10n.structuredBackupRestoreConfirmMessage),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.categoryDialogCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.structuredBackupRestoreConfirmButton),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(structuredBackupServiceProvider).restore(preview);
+      if (!mounted) return;
+      setState(() {
+        _backupPreview = null;
+        _preview = null;
+        _batches = ref.read(csvTransferServiceProvider).getImportBatches();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.structuredBackupRestoreSuccess)),
+      );
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -275,6 +388,7 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
       CsvImportIssueCode.invalidColumnCount => l10n.csvIssueInvalidColumnCount,
       CsvImportIssueCode.invalidDate => l10n.csvIssueInvalidDate(value),
       CsvImportIssueCode.invalidType => l10n.csvIssueInvalidType(value),
+      CsvImportIssueCode.invalidStatus => l10n.csvIssueInvalidStatus(value),
       CsvImportIssueCode.invalidAmount => l10n.csvIssueInvalidAmount(value),
       CsvImportIssueCode.invalidCurrency => l10n.csvIssueInvalidCurrency,
       CsvImportIssueCode.currencyMismatch => l10n.csvIssueCurrencyMismatch(
@@ -464,6 +578,12 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
                     icon: const Icon(Icons.ios_share_outlined),
                     label: Text(l10n.csvExportButton),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _exportToWeChat,
+                    style: OutlinedButton.styleFrom(minimumSize: Size(0, 48.h)),
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: Text(l10n.weChatFileShareButton),
+                  ),
                   TextButton(
                     onPressed: () => context.push(AppRoutes.excelExport),
                     style: TextButton.styleFrom(minimumSize: Size(0, 48.h)),
@@ -481,6 +601,32 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
                     icon: const Icon(Icons.inventory_2_outlined),
                     label: Text(l10n.structuredBackupButton),
                   ),
+                  SizedBox(height: 8.h),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _selectStructuredBackup,
+                    style: OutlinedButton.styleFrom(minimumSize: Size(0, 48.h)),
+                    icon: const Icon(Icons.restore_outlined),
+                    label: Text(l10n.structuredBackupSelectRestoreButton),
+                  ),
+                  if (_backupPreview case final preview?) ...[
+                    SizedBox(height: 12.h),
+                    Text(
+                      l10n.structuredBackupPreviewSummary(
+                        preview.counts['accounts'] ?? 0,
+                        preview.counts['transactions'] ?? 0,
+                        preview.counts['transactionAttachments'] ?? 0,
+                        preview.counts['budgets'] ?? 0,
+                        preview.counts['balanceAdjustments'] ?? 0,
+                      ),
+                      style: TextStyle(fontSize: 12.sp),
+                    ),
+                    SizedBox(height: 8.h),
+                    FilledButton(
+                      onPressed: _busy ? null : _restoreStructuredBackup,
+                      style: FilledButton.styleFrom(minimumSize: Size(0, 48.h)),
+                      child: Text(l10n.structuredBackupRestoreButton),
+                    ),
+                  ],
                 ],
               ),
             ),

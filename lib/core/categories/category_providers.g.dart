@@ -33,7 +33,7 @@ final class CategoryListProvider
   CategoryList create() => CategoryList();
 }
 
-String _$categoryListHash() => r'ebe6f68d95acb71b903d75495fe5435a36a1550f';
+String _$categoryListHash() => r'6169092eef3620fc941dcd6e4267f71a20ce4194';
 
 abstract class _$CategoryList extends $AsyncNotifier<List<Category>> {
   FutureOr<List<Category>> build();

@@ -9,10 +9,12 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/period_range.dart';
 import '../../accounts/application/account_providers.dart';
 import '../../accounts/domain/account.dart';
+import '../application/entry_controller.dart';
 import '../../../core/categories/category_providers.dart';
 import '../../../core/categories/domain/category.dart';
 import '../application/transaction_providers.dart';
 import '../domain/transaction.dart';
+import 'entry_sheet.dart';
 
 /// 首页：按币种分组展示账户余额，并按时间范围展示真实交易流水。
 class HomePage extends ConsumerStatefulWidget {
@@ -79,6 +81,70 @@ class _HomePageState extends ConsumerState<HomePage> {
       TransactionType.transfer ||
       TransactionType.balanceAdjustment => formatted,
     };
+  }
+
+  /// 打开编辑表单并用现有交易字段预填；保存前仍由用户人工确认。
+  Future<void> _editTransaction(
+    Transaction transaction,
+    Map<String, String> categoryNames,
+  ) {
+    return showEntrySheet(
+      context,
+      transactionId: transaction.id,
+      prefill: TransactionPrefill(
+        type: transaction.type,
+        amount: transaction.amount,
+        currencyCode: transaction.currencyCode,
+        occurredAt: transaction.occurredAt,
+        status: transaction.status,
+        categoryId: transaction.categoryId,
+        categoryLabel: categoryNames[transaction.categoryId],
+        accountId: transaction.accountId,
+        fromAccountId: transaction.fromAccountId,
+        toAccountId: transaction.toAccountId,
+        merchant: transaction.merchant,
+        note: transaction.note,
+      ),
+    );
+  }
+
+  /// 二次确认后删除交易，仓库会原子恢复该交易对账户余额造成的影响。
+  Future<void> _deleteTransaction(Transaction transaction) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.transactionDeleteConfirmTitle),
+        content: Text(l10n.transactionDeleteConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.categoryDialogCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.categoryDialogDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(entryControllerProvider.notifier)
+          .deleteEntry(transaction.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.transactionDeletedSnackbar)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.transactionDeleteFailedMessage(error.toString())),
+        ),
+      );
+    }
   }
 
   @override
@@ -184,13 +250,23 @@ class _HomePageState extends ConsumerState<HomePage> {
                               },
                         meta: l10n.homeTransactionMeta(
                           _formatDateLabel(context, l10n, txn.occurredAt),
-                          txn.type == TransactionType.transfer
-                              ? l10n.transactionTypeTransferLabel
-                              : (categoryNames[txn.categoryId] ??
-                                    l10n.categoryUnknownLabel),
+                          [
+                            txn.type == TransactionType.transfer
+                                ? l10n.transactionTypeTransferLabel
+                                : (categoryNames[txn.categoryId] ??
+                                      l10n.categoryUnknownLabel),
+                            if (txn.status == TransactionStatus.pending)
+                              l10n.entryStatusPendingLabel,
+                          ].join(' · '),
                         ),
                         amount: _formatAmount(context, txn),
                         isIncome: txn.type == TransactionType.income,
+                        onEdit: txn.type == TransactionType.balanceAdjustment
+                            ? null
+                            : () => _editTransaction(txn, categoryNames),
+                        onDelete: txn.type == TransactionType.balanceAdjustment
+                            ? null
+                            : () => _deleteTransaction(txn),
                       ),
                   ],
                 ),
@@ -266,11 +342,15 @@ class _TransactionRow extends StatelessWidget {
     required this.meta,
     required this.amount,
     this.isIncome = false,
+    this.onEdit,
+    this.onDelete,
   });
   final String merchant;
   final String meta;
   final String amount;
   final bool isIncome;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -300,16 +380,53 @@ class _TransactionRow extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            amount,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: isIncome ? AppColors.accent : AppColors.ink,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                amount,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: isIncome ? AppColors.accent : AppColors.ink,
+                ),
+              ),
+              if (onEdit != null || onDelete != null)
+                PopupMenuButton<_TransactionAction>(
+                  tooltip: AppLocalizations.of(
+                    context,
+                  )!.transactionActionsTooltip,
+                  onSelected: (action) {
+                    switch (action) {
+                      case _TransactionAction.edit:
+                        onEdit?.call();
+                      case _TransactionAction.delete:
+                        onDelete?.call();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (onEdit != null)
+                      PopupMenuItem(
+                        value: _TransactionAction.edit,
+                        child: Text(
+                          AppLocalizations.of(context)!.transactionEditAction,
+                        ),
+                      ),
+                    if (onDelete != null)
+                      PopupMenuItem(
+                        value: _TransactionAction.delete,
+                        child: Text(
+                          AppLocalizations.of(context)!.transactionDeleteAction,
+                        ),
+                      ),
+                  ],
+                ),
+            ],
           ),
         ],
       ),
     );
   }
 }
+
+enum _TransactionAction { edit, delete }

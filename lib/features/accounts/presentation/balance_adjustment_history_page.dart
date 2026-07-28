@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,9 +14,17 @@ import 'account_display_name.dart';
 class BalanceAdjustmentHistoryPage extends ConsumerWidget {
   const BalanceAdjustmentHistoryPage({super.key});
 
-  String _formatDateTime(DateTime dt) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
+  String _formatDateTime(BuildContext context, DateTime dateTime) {
+    final localizations = MaterialLocalizations.of(context);
+    return '${localizations.formatMediumDate(dateTime)} '
+        '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(dateTime))}';
+  }
+
+  String _money(BuildContext context, String currencyCode, double amount) {
+    return NumberFormat.simpleCurrency(
+      name: currencyCode,
+      locale: Localizations.localeOf(context).toLanguageTag(),
+    ).format(amount);
   }
 
   @override
@@ -57,8 +66,14 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
               final accountName =
                   accountNames[adjustment.accountId] ?? adjustment.accountId;
               final isIncrease = adjustment.deltaAmount >= 0;
-              final deltaText =
-                  '${isIncrease ? '+' : ''}¥ ${adjustment.deltaAmount.toStringAsFixed(2)}';
+              final formattedDelta = _money(
+                context,
+                adjustment.currencyCode,
+                adjustment.deltaAmount,
+              );
+              final deltaText = isIncrease
+                  ? '+$formattedDelta'
+                  : formattedDelta;
 
               return Card(
                 child: Padding(
@@ -94,8 +109,16 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
                       SizedBox(height: 4.h),
                       Text(
                         l10n.balanceAdjustmentDetailLine(
-                          '¥ ${adjustment.previousBalance.toStringAsFixed(2)}',
-                          '¥ ${adjustment.newBalance.toStringAsFixed(2)}',
+                          _money(
+                            context,
+                            adjustment.currencyCode,
+                            adjustment.previousBalance,
+                          ),
+                          _money(
+                            context,
+                            adjustment.currencyCode,
+                            adjustment.newBalance,
+                          ),
                           adjustment.operatorLabel,
                         ),
                         style: TextStyle(
@@ -105,12 +128,22 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        _formatDateTime(adjustment.adjustedAt),
+                        _formatDateTime(context, adjustment.adjustedAt),
                         style: TextStyle(
                           color: AppColors.muted,
                           fontSize: 11.sp,
                         ),
                       ),
+                      if (adjustment.note?.isNotEmpty == true) ...[
+                        SizedBox(height: 4.h),
+                        Text(
+                          l10n.balanceAdjustmentNoteLine(adjustment.note!),
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11.sp,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

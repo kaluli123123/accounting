@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:photo_manager/photo_manager.dart';
 
 import 'screenshot_suggestion.dart';
@@ -57,5 +59,16 @@ class LatestScreenshotGateway {
       createdAt: DateTime.fromMillisecondsSinceEpoch(createSecond * 1000),
       thumbnail: thumbnail,
     );
+  }
+
+  /// 用户确认使用截图后再按资源 ID 读取原图，避免检测阶段长期占用大块内存。
+  Future<({Uint8List bytes, String mimeType})?> fetchOriginalBytes(
+    String assetId,
+  ) async {
+    final asset = await AssetEntity.fromId(assetId);
+    if (asset == null) return null;
+    final bytes = await asset.originBytes;
+    if (bytes == null) return null;
+    return (bytes: bytes, mimeType: await asset.mimeTypeAsync ?? 'image/jpeg');
   }
 }
