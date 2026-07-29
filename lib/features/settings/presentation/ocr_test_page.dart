@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/ocr/text_recognition_service.dart';
+import '../../../core/ocr/web_ocr_consent.dart';
 
 /// 临时测试页：验证 iOS Vision / Android ML Kit / Web PaddleOCR.js 的纯文字识别效果。
 /// 只做原始文字展示，不解析金额/商家/日期等字段。
@@ -15,7 +16,6 @@ class OcrTestPage extends StatefulWidget {
 
 class _OcrTestPageState extends State<OcrTestPage> {
   static const _service = TextRecognitionService();
-  static bool _webDownloadConsented = false;
 
   bool _running = false;
   String? _resultText;
@@ -36,10 +36,9 @@ class _OcrTestPageState extends State<OcrTestPage> {
     final bytes = await file.readAsBytes();
     if (!mounted) return;
 
-    if (kIsWeb && !_webDownloadConsented) {
-      final confirmed = await _confirmWebDownload();
-      if (confirmed != true) return;
-      _webDownloadConsented = true;
+    if (kIsWeb) {
+      final consented = await WebOcrConsent.ensure(context);
+      if (!consented || !mounted) return;
     }
 
     setState(() {
@@ -62,28 +61,6 @@ class _OcrTestPageState extends State<OcrTestPage> {
     } finally {
       if (mounted) setState(() => _running = false);
     }
-  }
-
-  Future<bool?> _confirmWebDownload() {
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('需要下载识别模型'),
-        content: const Text(
-          'Web 端识别使用 PaddleOCR.js，首次使用需下载模型文件，体积较大且速度较慢，是否继续？',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('继续下载'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

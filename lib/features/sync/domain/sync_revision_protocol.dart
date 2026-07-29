@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:fixnum/fixnum.dart';
+
 import 'sync_models.dart';
 
 /// Firestore 事务读取远端 revision 后的唯一允许动作。
@@ -52,10 +54,11 @@ String syncMutationFingerprint(
   Map<String, Object?>? payload,
 ) {
   final source = '${operation.name}\n${jsonEncode(payload)}';
-  var hash = 0xcbf29ce484222325;
+  var hash = Int64.parseHex('cbf29ce484222325');
+  final prime = Int64.parseHex('100000001b3');
   for (final byte in utf8.encode(source)) {
-    hash ^= byte;
-    hash = (hash * 0x100000001b3) & 0xffffffffffffffff;
+    hash ^= Int64(byte);
+    hash *= prime;
   }
-  return hash.toRadixString(16).padLeft(16, '0');
+  return hash.toRadixStringUnsigned(16).padLeft(16, '0');
 }

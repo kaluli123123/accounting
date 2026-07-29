@@ -147,13 +147,34 @@
   "@entryAttachmentRemoveTooltip": {
     "description": "记账表单移除当前附件按钮的提示"
   },
-  "entryAttachmentFileTypeLabel": "图片或 PDF",
-  "@entryAttachmentFileTypeLabel": {
-    "description": "系统文件选择器中的附件类型标签"
-  },
   "entryAttachmentTooLarge": "单个附件不能超过 20 MB",
   "@entryAttachmentTooLarge": {
     "description": "选择的交易附件超过本地大小上限时的提示"
+  },
+  "entryQuickScanLabel": "扫一扫",
+  "@entryQuickScanLabel": {
+    "description": "金额旁快速拍照识别按钮的文案"
+  },
+  "mediaPickerSingleTitle": "拍照或选图",
+  "@mediaPickerSingleTitle": {
+    "description": "自定义选图页单选模式的标题"
+  },
+  "mediaPickerMultiTitle": "选择图片",
+  "@mediaPickerMultiTitle": {
+    "description": "自定义选图页多选模式的标题"
+  },
+  "mediaPickerPermissionDenied": "需要相册权限才能选图",
+  "@mediaPickerPermissionDenied": {
+    "description": "未授予相册权限时的提示"
+  },
+  "mediaPickerConfirm": "完成({count})",
+  "@mediaPickerConfirm": {
+    "description": "多选模式下右上角确认按钮的文案",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "entryOcrActionTooltip": "识别并预填",
   "entryOcrPrefilledMessage": "识别结果已预填，请逐项检查后再保存",
@@ -1261,7 +1282,6 @@
   "entryAccountFieldLabel": "账户",
   "entryAccountPlaceholder": "请选择账户",
   "entryMerchantFieldLabel": "商家",
-  "entryNoMerchantPlaceholder": "无商家",
   "entryDateFieldLabel": "日期",
   "entryNoteFieldLabel": "备注",
   "entryOptionalHint": "可选",

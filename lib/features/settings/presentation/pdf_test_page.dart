@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/ocr/pdf_render_service.dart';
 import '../../../core/ocr/text_recognition_service.dart';
+import '../../../core/ocr/web_ocr_consent.dart';
 
 /// 临时测试页：只接受 PDF，渲染首页后复用同一套 iOS Vision / Android ML Kit /
 /// Web PaddleOCR.js 识别管线。只做原始文字展示。
@@ -17,7 +18,6 @@ class PdfTestPage extends StatefulWidget {
 class _PdfTestPageState extends State<PdfTestPage> {
   static const _pdfRenderer = PdfRenderService();
   static const _recognitionService = TextRecognitionService();
-  static bool _webDownloadConsented = false;
 
   bool _running = false;
   String? _resultText;
@@ -38,10 +38,9 @@ class _PdfTestPageState extends State<PdfTestPage> {
     final bytes = await file.readAsBytes();
     if (!mounted) return;
 
-    if (kIsWeb && !_webDownloadConsented) {
-      final confirmed = await _confirmWebDownload();
-      if (confirmed != true) return;
-      _webDownloadConsented = true;
+    if (kIsWeb) {
+      final consented = await WebOcrConsent.ensure(context);
+      if (!consented || !mounted) return;
     }
 
     setState(() {
@@ -65,28 +64,6 @@ class _PdfTestPageState extends State<PdfTestPage> {
     } finally {
       if (mounted) setState(() => _running = false);
     }
-  }
-
-  Future<bool?> _confirmWebDownload() {
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('需要下载识别模型'),
-        content: const Text(
-          'Web 端识别使用 PaddleOCR.js，首次使用需下载模型文件，体积较大且速度较慢，是否继续？',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('继续下载'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

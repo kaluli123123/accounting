@@ -284,17 +284,41 @@ abstract class AppLocalizations {
   /// **'移除凭证'**
   String get entryAttachmentRemoveTooltip;
 
-  /// 系统文件选择器中的附件类型标签
-  ///
-  /// In zh, this message translates to:
-  /// **'图片或 PDF'**
-  String get entryAttachmentFileTypeLabel;
-
   /// 选择的交易附件超过本地大小上限时的提示
   ///
   /// In zh, this message translates to:
   /// **'单个附件不能超过 20 MB'**
   String get entryAttachmentTooLarge;
+
+  /// 金额旁快速拍照识别按钮的文案
+  ///
+  /// In zh, this message translates to:
+  /// **'扫一扫'**
+  String get entryQuickScanLabel;
+
+  /// 自定义选图页单选模式的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'拍照或选图'**
+  String get mediaPickerSingleTitle;
+
+  /// 自定义选图页多选模式的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'选择图片'**
+  String get mediaPickerMultiTitle;
+
+  /// 未授予相册权限时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'需要相册权限才能选图'**
+  String get mediaPickerPermissionDenied;
+
+  /// 多选模式下右上角确认按钮的文案
+  ///
+  /// In zh, this message translates to:
+  /// **'完成({count})'**
+  String mediaPickerConfirm(int count);
 
   /// No description provided for @entryOcrActionTooltip.
   ///
@@ -2346,12 +2370,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'商家'**
   String get entryMerchantFieldLabel;
-
-  /// No description provided for @entryNoMerchantPlaceholder.
-  ///
-  /// In zh, this message translates to:
-  /// **'无商家'**
-  String get entryNoMerchantPlaceholder;
 
   /// No description provided for @entryDateFieldLabel.
   ///

@@ -67,9 +67,13 @@ dependencies:
   path_provider: ^2.1.6
   path: ^1.9.1
   file_selector: ^1.1.0
+  image_picker: ^1.2.3
 
   # PDF 渲染(OCR 测试用,把 PDF 页面转成图片再识别)
   pdfrx: ^2.4.5
+
+  # 跨平台一致的定宽整数运算(同步协议指纹哈希,Web 不支持原生 64 位字面量)
+  fixnum: ^1.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

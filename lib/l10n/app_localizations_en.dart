@@ -121,10 +121,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryAttachmentRemoveTooltip => 'Remove receipt';
 
   @override
-  String get entryAttachmentFileTypeLabel => 'Image or PDF';
+  String get entryAttachmentTooLarge => 'An attachment cannot exceed 20 MB';
 
   @override
-  String get entryAttachmentTooLarge => 'An attachment cannot exceed 20 MB';
+  String get entryQuickScanLabel => 'Scan';
+
+  @override
+  String get mediaPickerSingleTitle => 'Take Photo or Choose Photo';
+
+  @override
+  String get mediaPickerMultiTitle => 'Choose Photos';
+
+  @override
+  String get mediaPickerPermissionDenied => 'Photo library access is required';
+
+  @override
+  String mediaPickerConfirm(int count) {
+    return 'Done ($count)';
+  }
 
   @override
   String get entryOcrActionTooltip => 'Recognize and prefill';
@@ -1337,9 +1351,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryMerchantFieldLabel => 'Merchant';
-
-  @override
-  String get entryNoMerchantPlaceholder => 'No merchant';
 
   @override
   String get entryDateFieldLabel => 'Date';

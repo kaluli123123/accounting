@@ -118,10 +118,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get entryAttachmentRemoveTooltip => '移除凭证';
 
   @override
-  String get entryAttachmentFileTypeLabel => '图片或 PDF';
+  String get entryAttachmentTooLarge => '单个附件不能超过 20 MB';
 
   @override
-  String get entryAttachmentTooLarge => '单个附件不能超过 20 MB';
+  String get entryQuickScanLabel => '扫一扫';
+
+  @override
+  String get mediaPickerSingleTitle => '拍照或选图';
+
+  @override
+  String get mediaPickerMultiTitle => '选择图片';
+
+  @override
+  String get mediaPickerPermissionDenied => '需要相册权限才能选图';
+
+  @override
+  String mediaPickerConfirm(int count) {
+    return '完成($count)';
+  }
 
   @override
   String get entryOcrActionTooltip => '识别并预填';
@@ -1285,9 +1299,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get entryMerchantFieldLabel => '商家';
-
-  @override
-  String get entryNoMerchantPlaceholder => '无商家';
 
   @override
   String get entryDateFieldLabel => '日期';

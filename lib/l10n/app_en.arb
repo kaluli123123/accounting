@@ -31,8 +31,19 @@
   "screenshotSuggestionAttachedLabel": "Screenshot attached",
   "entryAttachmentAddLabel": "Add receipt",
   "entryAttachmentRemoveTooltip": "Remove receipt",
-  "entryAttachmentFileTypeLabel": "Image or PDF",
   "entryAttachmentTooLarge": "An attachment cannot exceed 20 MB",
+  "entryQuickScanLabel": "Scan",
+  "mediaPickerSingleTitle": "Take Photo or Choose Photo",
+  "mediaPickerMultiTitle": "Choose Photos",
+  "mediaPickerPermissionDenied": "Photo library access is required",
+  "mediaPickerConfirm": "Done ({count})",
+  "@mediaPickerConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "entryOcrActionTooltip": "Recognize and prefill",
   "entryOcrPrefilledMessage": "Recognition results were prefilled. Review every field before saving.",
   "entryOcrFailedMessage": "This receipt could not be recognized. Check Firebase setup or choose a clearer file.",
@@ -381,7 +392,6 @@
   "entryAccountFieldLabel": "Account",
   "entryAccountPlaceholder": "Select account",
   "entryMerchantFieldLabel": "Merchant",
-  "entryNoMerchantPlaceholder": "No merchant",
   "entryDateFieldLabel": "Date",
   "entryNoteFieldLabel": "Note",
   "entryOptionalHint": "Optional",
