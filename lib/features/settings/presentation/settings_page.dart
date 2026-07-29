@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -16,6 +17,8 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../sync/application/sync_controller.dart';
 import '../../sync/domain/sync_models.dart';
+import 'ocr_test_page.dart';
+import 'pdf_test_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -304,6 +307,28 @@ class SettingsPage extends ConsumerWidget {
                 subtitle: l10n.settingsBankSyncSubtitle,
                 trailing: l10n.settingsNotProvidedLabel,
               ),
+              if (kDebugMode)
+                _SettingsRowData(
+                  icon: Icons.science_outlined,
+                  title: 'OCR 识别测试（临时）',
+                  subtitle: 'iOS Vision / Android ML Kit / Web PaddleOCR.js',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OcrTestPage(),
+                    ),
+                  ),
+                ),
+              if (kDebugMode)
+                _SettingsRowData(
+                  icon: Icons.picture_as_pdf_outlined,
+                  title: 'PDF 导入测试（临时）',
+                  subtitle: '只接受 PDF，渲染首页后走同一套识别管线',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PdfTestPage(),
+                    ),
+                  ),
+                ),
             ],
           ),
           _SectionLabel(l10n.settingsAboutSection),

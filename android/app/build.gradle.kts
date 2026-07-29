@@ -40,6 +40,10 @@ kotlin {
     }
 }
 
+dependencies {
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:18.0.0")
+}
+
 flutter {
     source = "../.."
 }
