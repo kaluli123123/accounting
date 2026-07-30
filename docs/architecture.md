@@ -167,9 +167,9 @@ CSV/Excel 专用通道发送到微信会话；朋友圈不得显示虚假文件�
 | 方案 | 特点 | 权衡 |
 |---|---|---|
 | `in_app_purchase` ^3.3.0(Flutter 官方) | 完全免费，官方维护 | 收据校验/entitlement 同步要自己写，通常还要搭 Cloud Function 做服务端校验 |
-| `purchases_flutter`(RevenueCat) | 帮你管理 entitlement + 收据校验 + 本地化定价看板 | 有面向小体量应用的免费层，具体门槛需上官网定价页核实，超过后按流水抽成 |
+| `purchases_flutter`(RevenueCat) | 帮你管理 entitlement + 收据校验 + 本地化定价看板 | 2026-07-30 核实：每月追踪收入不超过 2,500 美元免费，超过后按追踪收入的 1% 收费；接入前仍需重新核对定价页。 |
 
-**待你决策**：两者工程量差异明显，倾向 RevenueCat（省去自建校验），但免费门槛需先核实是否够用。
+**待你决策**：两者工程量差异明显，倾向 RevenueCat（省去自建校验）；免费门槛已在 `docs/2026-07-30-free-for-dev.md` 记录，仍需确认商品 ID、定价和权益边界。
 
 ---
 
@@ -313,8 +313,8 @@ Firestore 是客户端直连数据库，没有自建后端兜底。仓库中的 
 
 1. Firebase 免费额度存在被 Google 单方面调整的先例（如 Firebase Studio 已于 2026年3月关停），属于选择托管平台必须接受的权衡。
 2. Web 端 Drift 后端与移动端尚未达到等价口径，不属于当前 P0/P1 发布验收范围。
-3. `firebase_storage` 免费额度具体 GB 数字未核实，部署前需上控制台确认。
-4. RevenueCat 免费层的具体流水门槛未核实，需上官网定价页确认后再定商业化技术选型。
+3. `firebase_storage` 已不支持 Spark：启用 Cloud Storage 必须升级到 Blaze，即使仍可使用免付费用量；配置 Firebase 前必须决定是否接受 Billing 与预算上限，或暂缓云附件同步。详见 `docs/2026-07-30-free-for-dev.md`。
+4. RevenueCat 的当前免费门槛为每月追踪收入 2,500 美元；商业化技术选型仍待确认，定价变动时需重新核对官网。
 5. 微信登录在 iOS 上依赖 Universal Link 配置，国内分发若涉及应用宝/华为渠道包需额外处理。
 6. 匿名用户换设备数据合并问题是已知产品限制，非纯技术可解决，需要产品侧提前提示用户。
 7. Web 端安全模型弱于移动端（无证书锁定、无 RASP、Token 存储需退化为 httpOnly Cookie 并需后端配合），这是选择 Firebase 客户端直连架构的固有权衡，非本文档能消除。
