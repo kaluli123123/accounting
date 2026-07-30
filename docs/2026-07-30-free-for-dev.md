@@ -15,6 +15,20 @@
 | P1 产品验证 | [PostHog](https://posthog.com/) | 匿名化漏斗/功能使用分析；以后可做远程 feature flag 和实验。 | 无卡免费层：每月 100 万分析事件、100 万 feature-flag 请求、10 万异常、5,000 条 Web 回放或 2,500 条移动端回放；免费账户 1 个项目、1 年数据保留。超过免费额后为按量收费，可设置各产品的账单上限。 | 仅记录不含财务内容的聚合事件，例如 `entry_sheet_opened`、`csv_import_confirmed`、`sync_conflict_resolved`。不启用自动采集、用户画像、回放；先完成隐私告知和事件字典，再接 SDK。 |
 | P2 商业化 | [RevenueCat](https://www.revenuecat.com/) | 统一 iOS/Android IAP 收据状态、entitlement、订阅事件与付费墙配置，减少自行维护平台收据校验的工作。 | 每月追踪收入（MTR）不超过 2,500 美元免费；超过后按追踪收入的 1% 收费。 | 仅在商品 ID、定价、权益边界确认后接入 `purchases_flutter`。它不替代 App Store/Google Play 商品配置，也不应读取或发送账本数据。 |
 
+## 地域与数据驻留限制
+
+以下是 2026-07-30 对官方文档的复核。服务可注册、用户能否访问、数据实际处理位置、以及应用商店能否在某国销售是四件不同的事；未公开国家准入名单的服务不得据此宣称“全球无地域限制”。
+
+| 服务 | 已核实的地域限制 | 本项目边界 |
+| --- | --- | --- |
+| Codemagic | 所有构建服务器在美国（Milwaukee、Phoenix、Las Vegas）。本次未找到官方国家准入名单。 | 源码、构建配置和签名流程会经过美国基础设施；若代码或签名材料不得跨境，不能采用。 |
+| Sentry | 事件等数据可选美国 Iowa 或欧盟 Frankfurt，创建组织后不能迁移；即使选欧盟，账号、token、组织配置等元数据仍会存于美国。 | 欧洲市场可选 EU 组织，但不能表述为“全部数据留欧”；没有已核实的中国数据驻留选项。默认禁止发送账本、附件和 OCR 内容。 |
+| PostHog | Flutter SDK 支持 iOS、Android、Web；已确认有 `eu.posthog.com` 的 EU 数据区入口。本次未找到官方国家准入名单或完整的数据驻留承诺。 | 只把它当作 US/EU 跨境分析服务，不作为数据本地化方案；不启用自动采集、用户画像或回放，也不传财务内容。 |
+| RevenueCat | 隐私政策说明其收集的个人数据存于美国 AWS，并可能跨境传输；终端用户信息可包含设备信息、Apple receipt、Google purchase token 与可选用户 ID。 | P2 可用，但不适合“数据必须本地化”的市场；只传 IAP 必需信息，绝不传账本数据。 |
+| Firebase | Firestore 按实例选区域、Storage 按 bucket 选区域、Cloud Functions 未指定时默认 `us-central1`；Gemini Developer API 无法选区域，始终是全球端点。 | 配置真实项目之前必须确定首批市场与资源区域。若数据驻留是硬约束，AI/OCR 路径需要单独评估，不能假设可本地部署。 |
+
+应用商店覆盖与 RevenueCat 无关：Google Play 需要按其[官方国家/地区可用性表](https://support.google.com/googleplay/android-developer/answer/10532353?hl=en)逐项确认。发布到某个国家前，还应对当地网络可达性、数据出境与隐私告知进行独立验收；本表不是法律或合规结论。
+
 ## 必须先处理的现有约束
 
 ### Firebase Storage 与“仅 Spark 免费层”不兼容
@@ -55,3 +69,8 @@ Blaze 仍有免付费用量，但需要绑定 Cloud Billing，不能再表述为
 - [PostHog Pricing](https://posthog.com/pricing)
 - [RevenueCat Pricing](https://www.revenuecat.com/pricing/)
 - [Firebase Storage 的 Billing 要求](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024)
+- [Codemagic 构建服务器位置](https://docs.codemagic.io/getting-started/faq/)
+- [Sentry 数据存储位置](https://docs.sentry.io/organization/data-storage-location/)
+- [PostHog Flutter SDK](https://posthog.com/docs/libraries/flutter)；[PostHog EU 数据区入口](https://eu.posthog.com/login)
+- [RevenueCat 隐私与跨境传输](https://www.revenuecat.com/privacy/)
+- [Firebase 产品与资源位置](https://firebase.google.com/docs/projects/locations)
