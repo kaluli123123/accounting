@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 part 'app_database.g.dart';
@@ -256,8 +257,47 @@ class SyncConflicts extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
+  /// 在 Web 上确保顶层事务提交后同步刷新 IndexedDB 后端。
+  ///
+  /// SHORTCUT: 当前锁定的 Drift/sqlite3 组合在 Chrome 的
+  /// `sharedIndexedDb` 后端提交远程事务后没有触发 VFS flush，刷新页面会丢失
+  /// 事务写入；事务外执行一个无副作用语句会让 Drift 刷新待写块。升级依赖后，
+  /// 当"保存交易后立即刷新仍保留数据"的 E2E 通过且不需要此语句时删除覆盖。
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function() action, {
+    bool requireNew = false,
+  }) async {
+    final result = await super.transaction(action, requireNew: requireNew);
+    if (kIsWeb) {
+      await customStatement('SELECT 1');
+    }
+    return result;
+  }
+
   @override
   int get schemaVersion => 12;
+
+  /// 只在列尚不存在时执行迁移，使中途失败后重试不会再次添加已落盘的列。
+  ///
+  /// Drift 会在全部迁移成功后才推进 `user_version`，但 SQLite DDL 可能已经写入；
+  /// 逐列检查可让旧安装从这种部分迁移状态继续升级，而不是永久卡在启动阶段。
+  Future<void> _addColumnIfMissing(
+    Migrator migrator,
+    TableInfo table,
+    GeneratedColumn column,
+  ) async {
+    final tableName = table.actualTableName.replaceAll('"', '""');
+    final existingColumns = await customSelect(
+      'PRAGMA table_info("$tableName")',
+    ).get();
+    final alreadyExists = existingColumns.any(
+      (row) => row.read<String>('name') == column.$name,
+    );
+    if (!alreadyExists) {
+      await migrator.addColumn(table, column);
+    }
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -270,13 +310,14 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(cashFlowRules);
       }
       if (from < 3) {
-        await migrator.addColumn(accounts, accounts.archivedAt);
+        await _addColumnIfMissing(migrator, accounts, accounts.archivedAt);
       }
       if (from < 4) {
-        await migrator.addColumn(budgets, budgets.currencyCode);
+        await _addColumnIfMissing(migrator, budgets, budgets.currencyCode);
       }
       if (from < 5) {
-        await migrator.addColumn(
+        await _addColumnIfMissing(
+          migrator,
           balanceAdjustments,
           balanceAdjustments.currencyCode,
         );
@@ -285,14 +326,20 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(transactionAttachments);
       }
       if (from < 7) {
-        await migrator.addColumn(transactionsTable, transactionsTable.status);
-        await migrator.addColumn(
+        await _addColumnIfMissing(
+          migrator,
+          transactionsTable,
+          transactionsTable.status,
+        );
+        await _addColumnIfMissing(
+          migrator,
           transactionAttachments,
           transactionAttachments.ocrCandidateJson,
         );
       }
       if (from < 8) {
-        await migrator.addColumn(
+        await _addColumnIfMissing(
+          migrator,
           balanceAdjustments,
           balanceAdjustments.operatorUid,
         );
@@ -306,7 +353,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 11) {
         await migrator.createTable(syncConflicts);
       } else if (from < 12) {
-        await migrator.addColumn(syncConflicts, syncConflicts.localOperation);
+        await _addColumnIfMissing(
+          migrator,
+          syncConflicts,
+          syncConflicts.localOperation,
+        );
       }
     },
   );
@@ -314,6 +365,10 @@ class AppDatabase extends _$AppDatabase {
   static QueryExecutor _openConnection() {
     return driftDatabase(
       name: 'accounting',
+      web: DriftWebOptions(
+        sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+        driftWorker: Uri.parse('drift_worker.dart.js'),
+      ),
       native: const DriftNativeOptions(
         databaseDirectory: getApplicationSupportDirectory,
       ),

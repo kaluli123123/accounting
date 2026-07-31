@@ -109,7 +109,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get screenshotSuggestionUseAction => '使用';
 
   @override
-  String get screenshotSuggestionAttachedLabel => '已附截图';
+  String get entryAttachmentAttachedLabel => '已附凭证';
 
   @override
   String get entryAttachmentAddLabel => '添加凭证';
@@ -119,6 +119,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get entryAttachmentTooLarge => '单个附件不能超过 20 MB';
+
+  @override
+  String get entryAttachmentPdfFileLabel => 'PDF 凭证';
+
+  @override
+  String get entryAttachmentPdfActionTooltip => '选择 PDF 凭证';
+
+  @override
+  String get entryAttachmentReadFailedMessage => '无法打开该附件，请选择其他文件后重试';
+
+  @override
+  String get entryAttachmentRetentionPolicy =>
+      '保存交易后，原文件只保留在当前账本中。保存前可在这里移除；之后删除交易也会同时删除附件。';
 
   @override
   String get entryQuickScanLabel => '扫一扫';
@@ -235,9 +248,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountEmptyStateMessage => '还没有账户，点击下方按钮创建第一个';
 
   @override
-  String accountLoadErrorMessage(String error) {
-    return '账户加载失败：$error';
-  }
+  String get accountLoadErrorMessage => '账户加载失败，请重试';
 
   @override
   String get accountDialogSave => '保存';
@@ -291,9 +302,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get balanceAdjustmentHistoryEmptyMessage => '还没有余额调整记录';
 
   @override
-  String balanceAdjustmentHistoryLoadErrorMessage(String error) {
-    return '加载失败：$error';
-  }
+  String get balanceAdjustmentHistoryLoadErrorMessage => '余额记录加载失败，请重试';
 
   @override
   String balanceAdjustmentNoteLine(String note) {
@@ -366,9 +375,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get budgetEmptyStateMessage => '还没有预算，点击下方按钮新增第一个';
 
   @override
-  String budgetLoadErrorMessage(String error) {
-    return '预算加载失败：$error';
-  }
+  String get budgetLoadErrorMessage => '预算加载失败，请重试';
 
   @override
   String get budgetOverLimitLabel => '已超支';
@@ -388,9 +395,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeEmptyTransactionsMessage => '这段时间还没有交易记录';
 
   @override
-  String homeLoadErrorMessage(String error) {
-    return '加载失败：$error';
-  }
+  String get homeLoadErrorMessage => '交易流水加载失败，请重试';
 
   @override
   String get transactionTypeTransferLabel => '转账';
@@ -399,12 +404,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportsCustomRangeLabel => '自定义';
 
   @override
-  String reportsLoadErrorMessage(String error) {
-    return '加载失败：$error';
-  }
+  String get reportsLoadErrorMessage => '报表加载失败，请重试';
 
   @override
   String get reportsNoExpenseMessage => '这段时间还没有支出记录';
+
+  @override
+  String get reportsNoActivityMessage => '这段时间还没有已结算的收入或支出';
 
   @override
   String get excelExportPageTitle => '导出 Excel';
@@ -449,9 +455,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get excelExportButtonLabel => '导出';
 
   @override
-  String excelExportFailedMessage(String error) {
-    return '导出失败：$error';
-  }
+  String get excelExportFailedMessage => '导出失败，账本数据没有改变';
 
   @override
   String get settingsDataTransferTitle => '数据导入 / 导出';
@@ -492,9 +496,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String csvOperationFailed(String error) {
-    return '操作失败：$error';
-  }
+  String get csvOperationFailed => '操作失败，账本数据没有改变';
 
   @override
   String get csvRecentBatchesTitle => '最近导入';
@@ -611,6 +613,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appLockSettingSubtitle => '离开 App 后锁定，使用生物识别或设备密码解锁';
+
+  @override
+  String get appLockTimeoutTitle => '离开后锁定';
+
+  @override
+  String get appLockTimeoutDialogTitle => '选择锁定等待时间';
+
+  @override
+  String get appLockTimeoutImmediately => '立即';
+
+  @override
+  String get appLockTimeoutThirtySeconds => '30 秒';
+
+  @override
+  String get appLockTimeoutOneMinute => '1 分钟';
+
+  @override
+  String get appLockTimeoutFiveMinutes => '5 分钟';
 
   @override
   String get appLockUnsupportedMessage => '当前设备未设置可用的生物识别或设备密码';
@@ -888,9 +908,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get planningTransferCurrencyMismatchError => '转出和转入账户的币种必须一致';
 
   @override
-  String planningOperationFailed(String error) {
-    return '操作失败：$error';
-  }
+  String get planningOperationFailed => '计划操作失败，账本数据没有改变';
 
   @override
   String get planningEditTooltip => '编辑';
@@ -963,11 +981,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navigationSettings => '设置';
-
-  @override
-  String loginFailedMessage(String error) {
-    return '登录失败：$error';
-  }
 
   @override
   String get loginWelcomeTitle => '欢迎回来';
@@ -1055,6 +1068,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String reportsMonthPeriod(int year, int month) {
     return '$year 年 $month 月';
   }
+
+  @override
+  String get reportsPeriodFilterLabel => '报表时间范围';
+
+  @override
+  String get reportsTotalIncomeLabel => '收入总额';
 
   @override
   String get reportsTotalExpenseLabel => '支出总额';
@@ -1174,6 +1193,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCloudIdentityFailedMessage => '云端身份启用失败，本地账本未受影响';
 
   @override
+  String get settingsLocalRecoveryWarningTitle => '当前账本只保存在这台设备';
+
+  @override
+  String get settingsLocalRecoveryWarningMessage =>
+      '卸载 App、清除应用数据或换机后无法自动恢复。请先导出结构化备份，或启用云端身份。';
+
+  @override
   String get settingsUsageSection => '使用方式';
 
   @override
@@ -1233,9 +1259,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get categoryManagementPageTitle => '分类管理';
 
   @override
-  String categoryLoadErrorMessage(String error) {
-    return '分类加载失败：$error';
-  }
+  String get categoryLoadErrorMessage => '分类加载失败，请重试';
 
   @override
   String get categoryManagementDescription => '设置和记账使用同一套一级/二级分类。';
@@ -1268,9 +1292,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get entryUpdatedSnackbar => '已更新这笔记账';
 
   @override
-  String entrySaveFailedMessage(String error) {
-    return '保存失败：$error';
-  }
+  String get entrySaveFailedMessage => '保存失败，账本数据没有改变';
 
   @override
   String get entryTransferScopeMismatchMessage =>
@@ -1325,6 +1347,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeTransactionsTitle => '交易流水';
 
   @override
+  String get homePeriodFilterLabel => '交易时间范围';
+
+  @override
+  String get homeIncomeExpenseSummaryTitle => '本期收支';
+
+  @override
+  String get homeIncomeLabel => '收入';
+
+  @override
+  String get homeExpenseLabel => '支出';
+
+  @override
+  String get homeNoSettledActivityMessage => '这段时间还没有已结算的收入或支出';
+
+  @override
   String homeTransactionMeta(String date, String category) {
     return '$date · $category';
   }
@@ -1354,9 +1391,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transactionDeletedSnackbar => '交易已删除，账户余额已恢复';
 
   @override
-  String transactionDeleteFailedMessage(String error) {
-    return '删除失败：$error';
-  }
+  String get transactionDeleteFailedMessage => '删除失败，账本数据没有改变';
 
   @override
   String get seedAccountCash => '现金钱包';
@@ -1514,7 +1549,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get structuredBackupDescription =>
-      '完整备份包含账户、分类、流水、附件、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移和恢复。';
+      '完整备份包含账户、分类、流水、附件、预算、余额审计、导入批次与映射规则、模板和现金流计划，使用稳定 JSON 结构便于迁移和恢复。';
 
   @override
   String get structuredBackupButton => '导出完整结构化备份';

@@ -1,0 +1,6 @@
+# Copy this file to key.properties and replace every placeholder.
+# key.properties and keystore files are ignored by Git.
+storePassword=<upload-keystore-password>
+keyPassword=<upload-key-password>
+keyAlias=<upload-key-alias>
+storeFile=<absolute-or-app-module-relative-keystore-path>

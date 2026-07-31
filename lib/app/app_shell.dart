@@ -93,6 +93,7 @@ class AppShell extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showEntrySheet(context),
+        tooltip: l10n.entrySheetTitle,
         shape: const CircleBorder(),
         backgroundColor: AppColors.accent,
         child: const Icon(Icons.add, color: Colors.white),

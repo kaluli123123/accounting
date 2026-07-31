@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -17,8 +16,6 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../sync/application/sync_controller.dart';
 import '../../sync/domain/sync_models.dart';
-import 'ocr_test_page.dart';
-import 'pdf_test_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -188,6 +185,13 @@ class SettingsPage extends ConsumerWidget {
                       : l10n.settingsCloudIdentityUnavailableSubtitle,
                   onTap: () => _enableCloudIdentity(context, ref),
                 ),
+              if (session != null && !session.isCloudBacked)
+                _SettingsRowData(
+                  icon: Icons.warning_amber_rounded,
+                  title: l10n.settingsLocalRecoveryWarningTitle,
+                  subtitle: l10n.settingsLocalRecoveryWarningMessage,
+                  onTap: () => context.push(AppRoutes.csvTransfer),
+                ),
               _SettingsRowData(
                 icon: Icons.download_outlined,
                 title: l10n.settingsDataTransferTitle,
@@ -225,44 +229,72 @@ class SettingsPage extends ConsumerWidget {
           _SectionLabel(l10n.settingsSecuritySectionTitle),
           Card(
             clipBehavior: Clip.antiAlias,
-            child: SwitchListTile(
-              secondary: CircleAvatar(
-                backgroundColor: AppColors.accentSoft,
-                foregroundColor: AppColors.accent,
-                child: Icon(Icons.fingerprint, size: 18.sp),
-              ),
-              title: Text(
-                l10n.appLockSettingTitle,
-                style: TextStyle(fontSize: 14.sp, color: AppColors.ink),
-              ),
-              subtitle: Text(
-                appLockState?.isSupported == false
-                    ? l10n.appLockUnsupportedMessage
-                    : l10n.appLockSettingSubtitle,
-                style: TextStyle(fontSize: 12.sp),
-              ),
-              value: appLockState?.isEnabled ?? false,
-              onChanged: appLockState == null || !appLockState.isSupported
-                  ? null
-                  : (value) async {
-                      final result = await ref
-                          .read(appLockControllerProvider.notifier)
-                          .setEnabled(
-                            value,
-                            localizedReason: l10n.appLockReason,
-                          );
-                      if (!context.mounted ||
-                          result == AppLockResult.success ||
-                          result == AppLockResult.cancelled) {
-                        return;
-                      }
-                      final message = result == AppLockResult.unavailable
-                          ? l10n.appLockUnsupportedMessage
-                          : l10n.appLockAuthenticationFailed;
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(message)));
-                    },
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: CircleAvatar(
+                    backgroundColor: AppColors.accentSoft,
+                    foregroundColor: AppColors.accent,
+                    child: Icon(Icons.fingerprint, size: 18.sp),
+                  ),
+                  title: Text(
+                    l10n.appLockSettingTitle,
+                    style: TextStyle(fontSize: 14.sp, color: AppColors.ink),
+                  ),
+                  subtitle: Text(
+                    appLockState?.isSupported == false
+                        ? l10n.appLockUnsupportedMessage
+                        : l10n.appLockSettingSubtitle,
+                    style: TextStyle(fontSize: 12.sp),
+                  ),
+                  value: appLockState?.isEnabled ?? false,
+                  onChanged: appLockState == null || !appLockState.isSupported
+                      ? null
+                      : (value) async {
+                          final result = await ref
+                              .read(appLockControllerProvider.notifier)
+                              .setEnabled(
+                                value,
+                                localizedReason: l10n.appLockReason,
+                              );
+                          if (!context.mounted ||
+                              result == AppLockResult.success ||
+                              result == AppLockResult.cancelled) {
+                            return;
+                          }
+                          final message = result == AppLockResult.unavailable
+                              ? l10n.appLockUnsupportedMessage
+                              : l10n.appLockAuthenticationFailed;
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(message)));
+                        },
+                ),
+                if (appLockState?.isEnabled == true) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: AppColors.accentSoft,
+                      foregroundColor: AppColors.accent,
+                      child: Icon(Icons.timer_outlined, size: 18.sp),
+                    ),
+                    title: Text(
+                      l10n.appLockTimeoutTitle,
+                      style: TextStyle(fontSize: 14.sp, color: AppColors.ink),
+                    ),
+                    subtitle: Text(
+                      _appLockTimeoutLabel(l10n, appLockState!.timeout),
+                      style: TextStyle(fontSize: 12.sp),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _selectAppLockTimeout(
+                      context,
+                      ref,
+                      appLockState.timeout,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           SizedBox(height: 8.h),
@@ -307,28 +339,6 @@ class SettingsPage extends ConsumerWidget {
                 subtitle: l10n.settingsBankSyncSubtitle,
                 trailing: l10n.settingsNotProvidedLabel,
               ),
-              if (kDebugMode)
-                _SettingsRowData(
-                  icon: Icons.science_outlined,
-                  title: 'OCR 识别测试（临时）',
-                  subtitle: 'iOS Vision / Android ML Kit / Web PaddleOCR.js',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OcrTestPage(),
-                    ),
-                  ),
-                ),
-              if (kDebugMode)
-                _SettingsRowData(
-                  icon: Icons.picture_as_pdf_outlined,
-                  title: 'PDF 导入测试（临时）',
-                  subtitle: '只接受 PDF，渲染首页后走同一套识别管线',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const PdfTestPage(),
-                    ),
-                  ),
-                ),
             ],
           ),
           _SectionLabel(l10n.settingsAboutSection),
@@ -371,6 +381,48 @@ class SettingsPage extends ConsumerWidget {
       return l10n.raspStatusIssues(state.detectedThreats.length);
     }
     return l10n.raspStatusNormal;
+  }
+
+  String _appLockTimeoutLabel(AppLocalizations l10n, AppLockTimeout timeout) {
+    return switch (timeout) {
+      AppLockTimeout.immediately => l10n.appLockTimeoutImmediately,
+      AppLockTimeout.thirtySeconds => l10n.appLockTimeoutThirtySeconds,
+      AppLockTimeout.oneMinute => l10n.appLockTimeoutOneMinute,
+      AppLockTimeout.fiveMinutes => l10n.appLockTimeoutFiveMinutes,
+    };
+  }
+
+  Future<void> _selectAppLockTimeout(
+    BuildContext context,
+    WidgetRef ref,
+    AppLockTimeout current,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showDialog<AppLockTimeout>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.appLockTimeoutDialogTitle),
+        children: [
+          for (final timeout in AppLockTimeout.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, timeout),
+              child: Row(
+                children: [
+                  Icon(
+                    timeout == current
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
+                  SizedBox(width: 12.w),
+                  Text(_appLockTimeoutLabel(l10n, timeout)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (selected == null) return;
+    await ref.read(appLockControllerProvider.notifier).setTimeout(selected);
   }
 
   String _syncSummaryLabel(AppLocalizations l10n, SyncSummary? summary) {

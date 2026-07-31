@@ -111,11 +111,12 @@ class PlanningPage extends ConsumerWidget {
     try {
       await operation();
     } on Object catch (error) {
+      debugPrint('Planning operation failed: $error');
       if (!context.mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.planningOperationFailed(error.toString()))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.planningOperationFailed)));
     }
   }
 
@@ -154,9 +155,7 @@ class PlanningPage extends ConsumerWidget {
         appBar: AppBar(title: Text(l10n.planningPageTitle)),
         body: error == null
             ? const Center(child: CircularProgressIndicator())
-            : Center(
-                child: Text(l10n.planningOperationFailed(error.toString())),
-              ),
+            : Center(child: Text(l10n.planningOperationFailed)),
       );
     }
     final categoryNames = {
@@ -250,9 +249,8 @@ class _TemplateList extends ConsumerWidget {
         .watch(transactionTemplateListProvider)
         .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => Center(
-            child: Text(l10n.planningOperationFailed(error.toString())),
-          ),
+          error: (error, stackTrace) =>
+              Center(child: Text(l10n.planningOperationFailed)),
           data: (templates) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -339,9 +337,8 @@ class _RuleList extends ConsumerWidget {
         .watch(cashFlowRuleListProvider)
         .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => Center(
-            child: Text(l10n.planningOperationFailed(error.toString())),
-          ),
+          error: (error, stackTrace) =>
+              Center(child: Text(l10n.planningOperationFailed)),
           data: (rules) => ListView(
             padding: const EdgeInsets.all(16),
             children: [

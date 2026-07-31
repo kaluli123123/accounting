@@ -47,8 +47,18 @@ class CashFlowRuleList extends _$CashFlowRuleList {
 /// 以今天为起点生成未来 30 天预测；币种分组，且保留每条规则明细。
 @riverpod
 Future<List<CurrencyForecast>> cashFlowForecast(Ref ref) async {
-  final accounts = await ref.watch(accountListProvider.future);
-  final rules = await ref.watch(cashFlowRuleListProvider.future);
+  // 直接观察 AsyncValue，确保 Drift 流后续推送账户或计划变更时重新计算；
+  // `.future` 只负责首次加载，不能单独承担持续订阅。
+  final accountsAsync = ref.watch(accountListProvider);
+  final rulesAsync = ref.watch(cashFlowRuleListProvider);
+  final accounts =
+      accountsAsync.value ??
+      await ref.read(accountListProvider.future) ??
+      const [];
+  final rules =
+      rulesAsync.value ??
+      await ref.read(cashFlowRuleListProvider.future) ??
+      const [];
   final now = DateTime.now();
   final rangeStart = DateTime(now.year, now.month, now.day);
   return buildCashFlowForecast(

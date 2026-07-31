@@ -431,7 +431,7 @@ class FamilyPage extends ConsumerWidget {
     return accountsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stackTrace) =>
-          Center(child: Text(l10n.accountLoadErrorMessage(error.toString()))),
+          Center(child: Text(l10n.accountLoadErrorMessage)),
       data: (accounts) {
         final sharedAccounts = accounts
             .where(
@@ -561,7 +561,7 @@ class FamilyPage extends ConsumerWidget {
               error: (error, stackTrace) => Card(
                 child: Padding(
                   padding: EdgeInsets.all(16.w),
-                  child: Text(l10n.homeLoadErrorMessage(error.toString())),
+                  child: Text(l10n.homeLoadErrorMessage),
                 ),
               ),
               data: (transactions) {

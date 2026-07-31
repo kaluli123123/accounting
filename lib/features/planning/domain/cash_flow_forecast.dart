@@ -92,22 +92,28 @@ Iterable<ForecastOccurrence> _occurrencesForRule(
   DateTime rangeStart,
   DateTime rangeEnd,
 ) sync* {
+  // 计划表单收集的是"日期"而不是具体时刻；统一归零时间，避免当天较晚创建的
+  // 月度/年度计划把当天 00:00 的首个候选误判为早于起始时间。
+  final ruleStart = DateTime(
+    rule.startDate.year,
+    rule.startDate.month,
+    rule.startDate.day,
+  );
   Iterable<DateTime> dates;
   switch (rule.frequency) {
     case CashFlowFrequency.once:
-      dates = [rule.startDate];
+      dates = [ruleStart];
     case CashFlowFrequency.weekly:
-      final daysUntilRange = rangeStart.difference(rule.startDate).inDays;
+      final daysUntilRange = rangeStart.difference(ruleStart).inDays;
       final skippedWeeks = daysUntilRange <= 0
           ? 0
           : (daysUntilRange / 7).ceil();
       dates = Iterable.generate(
         8,
-        (index) =>
-            rule.startDate.add(Duration(days: (skippedWeeks + index) * 7)),
+        (index) => ruleStart.add(Duration(days: (skippedWeeks + index) * 7)),
       );
     case CashFlowFrequency.monthly:
-      final anchorMonth = rule.startDate.year * 12 + rule.startDate.month - 1;
+      final anchorMonth = ruleStart.year * 12 + ruleStart.month - 1;
       final rangeMonth = rangeStart.year * 12 + rangeStart.month - 1;
       final skippedMonths = rangeMonth > anchorMonth
           ? rangeMonth - anchorMonth
@@ -116,25 +122,22 @@ Iterable<ForecastOccurrence> _occurrencesForRule(
         final monthIndex = anchorMonth + skippedMonths + index;
         final year = monthIndex ~/ 12;
         final month = monthIndex % 12 + 1;
-        final day = rule.startDate.day.clamp(1, _daysInMonth(year, month));
+        final day = ruleStart.day.clamp(1, _daysInMonth(year, month));
         return DateTime(year, month, day);
       });
     case CashFlowFrequency.yearly:
-      final firstYear = rangeStart.year > rule.startDate.year
+      final firstYear = rangeStart.year > ruleStart.year
           ? rangeStart.year
-          : rule.startDate.year;
+          : ruleStart.year;
       dates = Iterable.generate(2, (index) {
         final year = firstYear + index;
-        final day = rule.startDate.day.clamp(
-          1,
-          _daysInMonth(year, rule.startDate.month),
-        );
-        return DateTime(year, rule.startDate.month, day);
+        final day = ruleStart.day.clamp(1, _daysInMonth(year, ruleStart.month));
+        return DateTime(year, ruleStart.month, day);
       });
   }
 
   for (final date in dates) {
-    if (date.isBefore(rule.startDate) ||
+    if (date.isBefore(ruleStart) ||
         date.isBefore(rangeStart) ||
         !date.isBefore(rangeEnd)) {
       continue;

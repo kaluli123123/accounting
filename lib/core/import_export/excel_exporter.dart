@@ -94,7 +94,9 @@ class ExcelExporter {
     for (final txn in transactions) {
       final isTransfer = txn.type == TransactionType.transfer;
       sheet.appendRow([
-        TextCellValue(_formatDate(txn.occurredAt)),
+        // 保留完整时间，确保本应用导出的 Excel 再导入时能用同一指纹识别重复，
+        // 避免日期截断到午夜后把已有流水误判成新记录。
+        TextCellValue(txn.occurredAt.toIso8601String()),
         TextCellValue(_transactionTypeLabels[txn.type] ?? ''),
         TextCellValue(txn.status == TransactionStatus.settled ? '已结算' : '待处理'),
         TextCellValue(txn.currencyCode),

@@ -112,7 +112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenshotSuggestionUseAction => 'Use';
 
   @override
-  String get screenshotSuggestionAttachedLabel => 'Screenshot attached';
+  String get entryAttachmentAttachedLabel => 'Receipt attached';
 
   @override
   String get entryAttachmentAddLabel => 'Add receipt';
@@ -122,6 +122,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryAttachmentTooLarge => 'An attachment cannot exceed 20 MB';
+
+  @override
+  String get entryAttachmentPdfFileLabel => 'PDF receipt';
+
+  @override
+  String get entryAttachmentPdfActionTooltip => 'Choose a PDF receipt';
+
+  @override
+  String get entryAttachmentReadFailedMessage =>
+      'The attachment could not be opened. Choose another file and try again.';
+
+  @override
+  String get entryAttachmentRetentionPolicy =>
+      'Original files stay with this ledger after you save. Remove them here before saving, or delete the transaction later to remove its attachments.';
 
   @override
   String get entryQuickScanLabel => 'Scan';
@@ -245,9 +259,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'No accounts yet. Tap the button below to create one.';
 
   @override
-  String accountLoadErrorMessage(String error) {
-    return 'Failed to load accounts: $error';
-  }
+  String get accountLoadErrorMessage =>
+      'Accounts could not be loaded. Try again.';
 
   @override
   String get accountDialogSave => 'Save';
@@ -302,9 +315,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'No balance adjustments yet';
 
   @override
-  String balanceAdjustmentHistoryLoadErrorMessage(String error) {
-    return 'Failed to load: $error';
-  }
+  String get balanceAdjustmentHistoryLoadErrorMessage =>
+      'Balance history could not be loaded. Try again.';
 
   @override
   String balanceAdjustmentNoteLine(String note) {
@@ -379,9 +391,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'No budgets yet. Tap the button below to create one.';
 
   @override
-  String budgetLoadErrorMessage(String error) {
-    return 'Failed to load budgets: $error';
-  }
+  String get budgetLoadErrorMessage =>
+      'Budgets could not be loaded. Try again.';
 
   @override
   String get budgetOverLimitLabel => 'Over limit';
@@ -401,9 +412,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeEmptyTransactionsMessage => 'No transactions in this period';
 
   @override
-  String homeLoadErrorMessage(String error) {
-    return 'Failed to load: $error';
-  }
+  String get homeLoadErrorMessage =>
+      'Transactions could not be loaded. Try again.';
 
   @override
   String get transactionTypeTransferLabel => 'Transfer';
@@ -412,12 +422,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportsCustomRangeLabel => 'Custom';
 
   @override
-  String reportsLoadErrorMessage(String error) {
-    return 'Failed to load: $error';
-  }
+  String get reportsLoadErrorMessage =>
+      'Reports could not be loaded. Try again.';
 
   @override
   String get reportsNoExpenseMessage => 'No expenses in this period';
+
+  @override
+  String get reportsNoActivityMessage =>
+      'No settled income or expenses in this period';
 
   @override
   String get excelExportPageTitle => 'Export Excel';
@@ -463,9 +476,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get excelExportButtonLabel => 'Export';
 
   @override
-  String excelExportFailedMessage(String error) {
-    return 'Export failed: $error';
-  }
+  String get excelExportFailedMessage =>
+      'Export failed. Your ledger was not changed.';
 
   @override
   String get settingsDataTransferTitle => 'Import / export data';
@@ -507,9 +519,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String csvOperationFailed(String error) {
-    return 'Operation failed: $error';
-  }
+  String get csvOperationFailed =>
+      'The operation failed. Your ledger was not changed.';
 
   @override
   String get csvRecentBatchesTitle => 'Recent imports';
@@ -631,6 +642,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appLockSettingSubtitle =>
       'Lock after leaving the app and unlock with biometrics or the device passcode';
+
+  @override
+  String get appLockTimeoutTitle => 'Lock after';
+
+  @override
+  String get appLockTimeoutDialogTitle => 'Choose lock timeout';
+
+  @override
+  String get appLockTimeoutImmediately => 'Immediately';
+
+  @override
+  String get appLockTimeoutThirtySeconds => '30 seconds';
+
+  @override
+  String get appLockTimeoutOneMinute => '1 minute';
+
+  @override
+  String get appLockTimeoutFiveMinutes => '5 minutes';
 
   @override
   String get appLockUnsupportedMessage =>
@@ -919,9 +948,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Source and destination accounts must use the same currency';
 
   @override
-  String planningOperationFailed(String error) {
-    return 'Operation failed: $error';
-  }
+  String get planningOperationFailed =>
+      'The planning operation failed. Your ledger was not changed.';
 
   @override
   String get planningEditTooltip => 'Edit';
@@ -995,11 +1023,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navigationSettings => 'Settings';
-
-  @override
-  String loginFailedMessage(String error) {
-    return 'Sign-in failed: $error';
-  }
 
   @override
   String get loginWelcomeTitle => 'Welcome back';
@@ -1091,6 +1114,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String reportsMonthPeriod(int year, int month) {
     return '$month/$year';
   }
+
+  @override
+  String get reportsPeriodFilterLabel => 'Report period';
+
+  @override
+  String get reportsTotalIncomeLabel => 'Total income';
 
   @override
   String get reportsTotalExpenseLabel => 'Total expenses';
@@ -1217,6 +1246,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cloud identity setup failed. Your local ledger was not affected.';
 
   @override
+  String get settingsLocalRecoveryWarningTitle =>
+      'This ledger exists only on this device';
+
+  @override
+  String get settingsLocalRecoveryWarningMessage =>
+      'Uninstalling the app, clearing app data, or changing devices cannot restore it automatically. Export a structured backup or enable cloud identity first.';
+
+  @override
   String get settingsUsageSection => 'Ways to use';
 
   @override
@@ -1282,9 +1319,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryManagementPageTitle => 'Manage categories';
 
   @override
-  String categoryLoadErrorMessage(String error) {
-    return 'Failed to load categories: $error';
-  }
+  String get categoryLoadErrorMessage =>
+      'Categories could not be loaded. Try again.';
 
   @override
   String get categoryManagementDescription =>
@@ -1319,9 +1355,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryUpdatedSnackbar => 'Entry updated';
 
   @override
-  String entrySaveFailedMessage(String error) {
-    return 'Save failed: $error';
-  }
+  String get entrySaveFailedMessage =>
+      'The entry could not be saved. Your ledger was not changed.';
 
   @override
   String get entryTransferScopeMismatchMessage =>
@@ -1377,6 +1412,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTransactionsTitle => 'Transactions';
 
   @override
+  String get homePeriodFilterLabel => 'Transaction period';
+
+  @override
+  String get homeIncomeExpenseSummaryTitle =>
+      'Income and expenses in this period';
+
+  @override
+  String get homeIncomeLabel => 'Income';
+
+  @override
+  String get homeExpenseLabel => 'Expenses';
+
+  @override
+  String get homeNoSettledActivityMessage =>
+      'No settled income or expenses in this period';
+
+  @override
   String homeTransactionMeta(String date, String category) {
     return '$date · $category';
   }
@@ -1408,9 +1460,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transaction deleted and account balances restored';
 
   @override
-  String transactionDeleteFailedMessage(String error) {
-    return 'Delete failed: $error';
-  }
+  String get transactionDeleteFailedMessage =>
+      'The transaction could not be deleted. Your ledger was not changed.';
 
   @override
   String get seedAccountCash => 'Cash wallet';
@@ -1570,7 +1621,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get structuredBackupDescription =>
-      'The complete backup includes accounts, categories, transactions, attachments, budgets, balance audits, templates, and cash-flow plans in a stable JSON format for migration and restore.';
+      'The complete backup includes accounts, categories, transactions, attachments, budgets, balance audits, import batches and mapping rules, templates, and cash-flow plans in a stable JSON format for migration and restore.';
 
   @override
   String get structuredBackupButton => 'Export complete structured backup';

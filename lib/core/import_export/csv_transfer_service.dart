@@ -218,7 +218,9 @@ class CsvTransferService {
       );
       final existing = await _transactionRepository.getByDateRange(
         start,
-        last.add(const Duration(microseconds: 1)),
+        // Drift 当前把 DateTime 按整秒存储；只加 1 微秒会在绑定 SQL 参数时
+        // 再次截回同一秒，导致时间范围最后一笔既有流水被排除、漏判重复。
+        last.add(const Duration(seconds: 1)),
       );
       seenFingerprints.addAll(existing.map(_transactionFingerprint));
 
@@ -572,7 +574,10 @@ class CsvTransferService {
     status.name,
     amount.toString(),
     currencyCode,
-    occurredAt.toIso8601String(),
+    // 数据库存储精度为整秒；指纹同样归一化到整秒，避免 CSV/Excel 携带的
+    // 毫秒或微秒在落库后消失，下一次导入却被误判成一条新流水。
+    (occurredAt.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond)
+        .toString(),
     categoryId ?? '',
     accountId ?? '',
     fromAccountId ?? '',

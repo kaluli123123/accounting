@@ -137,7 +137,7 @@ class BudgetPage extends ConsumerWidget {
         SizedBox(height: 8.h),
         budgetsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Text(l10n.budgetLoadErrorMessage(e.toString())),
+          error: (e, st) => Text(l10n.budgetLoadErrorMessage),
           data: (budgets) {
             if (budgets.isEmpty) {
               return Padding(
@@ -206,7 +206,7 @@ class _ForecastSection extends StatelessWidget {
       error: (error, stackTrace) => Card(
         child: Padding(
           padding: EdgeInsets.all(16.w),
-          child: Text(l10n.planningOperationFailed(error.toString())),
+          child: Text(l10n.planningOperationFailed),
         ),
       ),
       data: (forecasts) {

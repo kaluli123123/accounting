@@ -266,11 +266,11 @@ abstract class AppLocalizations {
   /// **'使用'**
   String get screenshotSuggestionUseAction;
 
-  /// 记一笔弹窗顶部拍照按钮在已附加截图后显示的文案
+  /// 记一笔弹窗已有任意来源附件时显示的文案
   ///
   /// In zh, this message translates to:
-  /// **'已附截图'**
-  String get screenshotSuggestionAttachedLabel;
+  /// **'已附凭证'**
+  String get entryAttachmentAttachedLabel;
 
   /// 记账表单添加图片或 PDF 凭证的按钮文案
   ///
@@ -289,6 +289,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'单个附件不能超过 20 MB'**
   String get entryAttachmentTooLarge;
+
+  /// 系统文件选择器中的 PDF 凭证类型名称
+  ///
+  /// In zh, this message translates to:
+  /// **'PDF 凭证'**
+  String get entryAttachmentPdfFileLabel;
+
+  /// 记账表单选择 PDF 凭证按钮的辅助说明
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 PDF 凭证'**
+  String get entryAttachmentPdfActionTooltip;
+
+  /// 交易附件选择或读取失败时的安全提示
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开该附件，请选择其他文件后重试'**
+  String get entryAttachmentReadFailedMessage;
+
+  /// 选中交易附件后显示的本地保留和删除策略
+  ///
+  /// In zh, this message translates to:
+  /// **'保存交易后，原文件只保留在当前账本中。保存前可在这里移除；之后删除交易也会同时删除附件。'**
+  String get entryAttachmentRetentionPolicy;
 
   /// 金额旁快速拍照识别按钮的文案
   ///
@@ -506,11 +530,11 @@ abstract class AppLocalizations {
   /// **'还没有账户，点击下方按钮创建第一个'**
   String get accountEmptyStateMessage;
 
-  /// 账户列表加载失败时的提示
+  /// 账户列表加载失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'账户加载失败：{error}'**
-  String accountLoadErrorMessage(String error);
+  /// **'账户加载失败，请重试'**
+  String get accountLoadErrorMessage;
 
   /// 修改余额弹窗的确认按钮
   ///
@@ -602,11 +626,11 @@ abstract class AppLocalizations {
   /// **'还没有余额调整记录'**
   String get balanceAdjustmentHistoryEmptyMessage;
 
-  /// 余额调整记录加载失败时的提示
+  /// 余额调整记录加载失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'加载失败：{error}'**
-  String balanceAdjustmentHistoryLoadErrorMessage(String error);
+  /// **'余额记录加载失败，请重试'**
+  String get balanceAdjustmentHistoryLoadErrorMessage;
 
   /// No description provided for @balanceAdjustmentNoteLine.
   ///
@@ -732,11 +756,11 @@ abstract class AppLocalizations {
   /// **'还没有预算，点击下方按钮新增第一个'**
   String get budgetEmptyStateMessage;
 
-  /// 预算列表加载失败时的提示
+  /// 预算列表加载失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'预算加载失败：{error}'**
-  String budgetLoadErrorMessage(String error);
+  /// **'预算加载失败，请重试'**
+  String get budgetLoadErrorMessage;
 
   /// 预算已花费超过额度时的角标文案
   ///
@@ -768,11 +792,11 @@ abstract class AppLocalizations {
   /// **'这段时间还没有交易记录'**
   String get homeEmptyTransactionsMessage;
 
-  /// 首页交易流水加载失败时的提示
+  /// 首页交易流水加载失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'加载失败：{error}'**
-  String homeLoadErrorMessage(String error);
+  /// **'交易流水加载失败，请重试'**
+  String get homeLoadErrorMessage;
 
   /// 交易流水行里转账类型的分类占位文案
   ///
@@ -786,17 +810,23 @@ abstract class AppLocalizations {
   /// **'自定义'**
   String get reportsCustomRangeLabel;
 
-  /// 报表页数据加载失败时的提示
+  /// 报表页数据加载失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'加载失败：{error}'**
-  String reportsLoadErrorMessage(String error);
+  /// **'报表加载失败，请重试'**
+  String get reportsLoadErrorMessage;
 
   /// 报表页分类占比在当前范围内没有支出数据时的占位提示
   ///
   /// In zh, this message translates to:
   /// **'这段时间还没有支出记录'**
   String get reportsNoExpenseMessage;
+
+  /// 报表页当前范围没有已结算收支时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'这段时间还没有已结算的收入或支出'**
+  String get reportsNoActivityMessage;
 
   /// Excel 导出页面标题
   ///
@@ -882,11 +912,11 @@ abstract class AppLocalizations {
   /// **'导出'**
   String get excelExportButtonLabel;
 
-  /// Excel 导出过程中发生异常时的提示
+  /// Excel 导出失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'导出失败：{error}'**
-  String excelExportFailedMessage(String error);
+  /// **'导出失败，账本数据没有改变'**
+  String get excelExportFailedMessage;
 
   /// 设置页数据导入导出入口标题
   ///
@@ -947,11 +977,11 @@ abstract class AppLocalizations {
   /// **'已导入 {count} 笔交易'**
   String csvImportSuccess(int count);
 
-  /// CSV 导入导出操作失败提示
+  /// CSV 导入导出失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'操作失败：{error}'**
-  String csvOperationFailed(String error);
+  /// **'操作失败，账本数据没有改变'**
+  String get csvOperationFailed;
 
   /// CSV 最近导入批次区块标题
   ///
@@ -1132,6 +1162,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'离开 App 后锁定，使用生物识别或设备密码解锁'**
   String get appLockSettingSubtitle;
+
+  /// No description provided for @appLockTimeoutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'离开后锁定'**
+  String get appLockTimeoutTitle;
+
+  /// No description provided for @appLockTimeoutDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择锁定等待时间'**
+  String get appLockTimeoutDialogTitle;
+
+  /// No description provided for @appLockTimeoutImmediately.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即'**
+  String get appLockTimeoutImmediately;
+
+  /// No description provided for @appLockTimeoutThirtySeconds.
+  ///
+  /// In zh, this message translates to:
+  /// **'30 秒'**
+  String get appLockTimeoutThirtySeconds;
+
+  /// No description provided for @appLockTimeoutOneMinute.
+  ///
+  /// In zh, this message translates to:
+  /// **'1 分钟'**
+  String get appLockTimeoutOneMinute;
+
+  /// No description provided for @appLockTimeoutFiveMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'5 分钟'**
+  String get appLockTimeoutFiveMinutes;
 
   /// No description provided for @appLockUnsupportedMessage.
   ///
@@ -1649,11 +1715,11 @@ abstract class AppLocalizations {
   /// **'转出和转入账户的币种必须一致'**
   String get planningTransferCurrencyMismatchError;
 
-  /// No description provided for @planningOperationFailed.
+  /// 模板或计划操作失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'操作失败：{error}'**
-  String planningOperationFailed(String error);
+  /// **'计划操作失败，账本数据没有改变'**
+  String get planningOperationFailed;
 
   /// No description provided for @planningEditTooltip.
   ///
@@ -1772,12 +1838,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置'**
   String get navigationSettings;
-
-  /// No description provided for @loginFailedMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'登录失败：{error}'**
-  String loginFailedMessage(String error);
 
   /// No description provided for @loginWelcomeTitle.
   ///
@@ -1934,6 +1994,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{year} 年 {month} 月'**
   String reportsMonthPeriod(int year, int month);
+
+  /// No description provided for @reportsPeriodFilterLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'报表时间范围'**
+  String get reportsPeriodFilterLabel;
+
+  /// No description provided for @reportsTotalIncomeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'收入总额'**
+  String get reportsTotalIncomeLabel;
 
   /// No description provided for @reportsTotalExpenseLabel.
   ///
@@ -2131,6 +2203,18 @@ abstract class AppLocalizations {
   /// **'云端身份启用失败，本地账本未受影响'**
   String get settingsCloudIdentityFailedMessage;
 
+  /// No description provided for @settingsLocalRecoveryWarningTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账本只保存在这台设备'**
+  String get settingsLocalRecoveryWarningTitle;
+
+  /// No description provided for @settingsLocalRecoveryWarningMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载 App、清除应用数据或换机后无法自动恢复。请先导出结构化备份，或启用云端身份。'**
+  String get settingsLocalRecoveryWarningMessage;
+
   /// No description provided for @settingsUsageSection.
   ///
   /// In zh, this message translates to:
@@ -2245,11 +2329,11 @@ abstract class AppLocalizations {
   /// **'分类管理'**
   String get categoryManagementPageTitle;
 
-  /// No description provided for @categoryLoadErrorMessage.
+  /// 分类加载失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'分类加载失败：{error}'**
-  String categoryLoadErrorMessage(String error);
+  /// **'分类加载失败，请重试'**
+  String get categoryLoadErrorMessage;
 
   /// No description provided for @categoryManagementDescription.
   ///
@@ -2311,11 +2395,11 @@ abstract class AppLocalizations {
   /// **'已更新这笔记账'**
   String get entryUpdatedSnackbar;
 
-  /// No description provided for @entrySaveFailedMessage.
+  /// 交易保存失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'保存失败：{error}'**
-  String entrySaveFailedMessage(String error);
+  /// **'保存失败，账本数据没有改变'**
+  String get entrySaveFailedMessage;
 
   /// No description provided for @entryTransferScopeMismatchMessage.
   ///
@@ -2419,6 +2503,36 @@ abstract class AppLocalizations {
   /// **'交易流水'**
   String get homeTransactionsTitle;
 
+  /// No description provided for @homePeriodFilterLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易时间范围'**
+  String get homePeriodFilterLabel;
+
+  /// No description provided for @homeIncomeExpenseSummaryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本期收支'**
+  String get homeIncomeExpenseSummaryTitle;
+
+  /// No description provided for @homeIncomeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'收入'**
+  String get homeIncomeLabel;
+
+  /// No description provided for @homeExpenseLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'支出'**
+  String get homeExpenseLabel;
+
+  /// No description provided for @homeNoSettledActivityMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段时间还没有已结算的收入或支出'**
+  String get homeNoSettledActivityMessage;
+
   /// No description provided for @homeTransactionMeta.
   ///
   /// In zh, this message translates to:
@@ -2473,11 +2587,11 @@ abstract class AppLocalizations {
   /// **'交易已删除，账户余额已恢复'**
   String get transactionDeletedSnackbar;
 
-  /// No description provided for @transactionDeleteFailedMessage.
+  /// 交易删除失败时不暴露内部异常的提示
   ///
   /// In zh, this message translates to:
-  /// **'删除失败：{error}'**
-  String transactionDeleteFailedMessage(String error);
+  /// **'删除失败，账本数据没有改变'**
+  String get transactionDeleteFailedMessage;
 
   /// No description provided for @seedAccountCash.
   ///
@@ -2788,7 +2902,7 @@ abstract class AppLocalizations {
   /// No description provided for @structuredBackupDescription.
   ///
   /// In zh, this message translates to:
-  /// **'完整备份包含账户、分类、流水、附件、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移和恢复。'**
+  /// **'完整备份包含账户、分类、流水、附件、预算、余额审计、导入批次与映射规则、模板和现金流计划，使用稳定 JSON 结构便于迁移和恢复。'**
   String get structuredBackupDescription;
 
   /// No description provided for @structuredBackupButton.

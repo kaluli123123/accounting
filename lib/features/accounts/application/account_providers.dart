@@ -55,8 +55,10 @@ class AccountList extends _$AccountList {
     await _repository.archiveAccount(accountId);
   }
 
-  /// 手动把账户余额改成 `newBalance`，仓库层会在同一事务里生成审计记录，
-  /// 写入后由 `watchAll` 的响应式流自动刷新列表状态。
+  /// 手动把账户余额改成 `newBalance`，仓库层会在同一事务里生成审计记录。
+  ///
+  /// 账户列表由 `watchAll` 自动刷新；审计历史是按需查询，因此写入成功后需要
+  /// 主动作废缓存，确保仍挂载的报表页返回前台时立即读取最新记录。
   Future<void> adjustBalance({
     required String accountId,
     required double newBalance,
@@ -71,5 +73,6 @@ class AccountList extends _$AccountList {
       operatorUid: operatorUid,
       note: note,
     );
+    ref.invalidate(balanceAdjustmentHistoryProvider);
   }
 }

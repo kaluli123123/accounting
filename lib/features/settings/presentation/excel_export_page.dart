@@ -81,10 +81,11 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
         ),
       );
     } catch (e) {
+      debugPrint('Excel export failed: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.excelExportFailedMessage(e.toString()))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.excelExportFailedMessage)));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -114,10 +115,11 @@ class _ExcelExportPageState extends ConsumerState<ExcelExportPage> {
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
+      debugPrint('Excel WeChat share failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.excelExportFailedMessage('$error'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.excelExportFailedMessage)));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }

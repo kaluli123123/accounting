@@ -138,11 +138,10 @@ class _HomePageState extends ConsumerState<HomePage> {
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.transactionDeletedSnackbar)));
     } catch (error) {
+      debugPrint('Transaction deletion failed: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.transactionDeleteFailedMessage(error.toString())),
-        ),
+        SnackBar(content: Text(l10n.transactionDeleteFailedMessage)),
       );
     }
   }
@@ -177,104 +176,272 @@ class _HomePageState extends ConsumerState<HomePage> {
       );
     }
 
-    return ListView(
-      padding: EdgeInsets.all(16.w),
-      children: [
-        _BalanceSummary(balancesByCurrency: balancesByCurrency),
-        SizedBox(height: 18.h),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              l10n.homeTransactionsTitle,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
-            ),
-            DropdownMenu<String>(
-              initialSelection: _range,
-              onSelected: _onRangeSelected,
-              textStyle: TextStyle(fontSize: 13.sp),
-              dropdownMenuEntries: rangeLabels.entries
-                  .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
-                  .toList(),
-            ),
-          ],
-        ),
-        if (_range == 'custom') ...[
-          SizedBox(height: 4.h),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _pickCustomRange,
-              child: Text(
-                _customRangeLabel(context, l10n),
-                style: TextStyle(fontSize: 12.sp),
-              ),
-            ),
-          ),
-        ],
-        SizedBox(height: 8.h),
-        transactionsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Text(l10n.homeLoadErrorMessage(e.toString())),
-          data: (transactions) {
-            if (transactions.isEmpty) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: 20.h),
-                child: Text(
-                  l10n.homeEmptyTransactionsMessage,
-                  style: TextStyle(color: AppColors.muted, fontSize: 13.sp),
-                  textAlign: TextAlign.center,
-                ),
-              );
-            }
-            return Card(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                // 用 Column 而不是内嵌 ListView：交易流水跟着首页整体滚动，
-                // 不需要单独一个可滚动区域，避免"滚动嵌套"的手势冲突。
-                child: Column(
-                  children: [
-                    for (final txn in transactions)
-                      _TransactionRow(
-                        merchant: txn.merchant?.isNotEmpty == true
-                            ? txn.merchant!
-                            : switch (txn.type) {
-                                TransactionType.expense =>
-                                  l10n.transactionTypeExpenseLabel,
-                                TransactionType.income =>
-                                  l10n.transactionTypeIncomeLabel,
-                                TransactionType.transfer =>
-                                  l10n.transactionTypeTransferLabel,
-                                TransactionType.balanceAdjustment =>
-                                  l10n.transactionTypeBalanceAdjustmentLabel,
-                              },
-                        meta: l10n.homeTransactionMeta(
-                          _formatDateLabel(context, l10n, txn.occurredAt),
-                          [
-                            txn.type == TransactionType.transfer
-                                ? l10n.transactionTypeTransferLabel
-                                : (categoryNames[txn.categoryId] ??
-                                      l10n.categoryUnknownLabel),
-                            if (txn.status == TransactionStatus.pending)
-                              l10n.entryStatusPendingLabel,
-                          ].join(' · '),
-                        ),
-                        amount: _formatAmount(context, txn),
-                        isIncome: txn.type == TransactionType.income,
-                        onEdit: txn.type == TransactionType.balanceAdjustment
-                            ? null
-                            : () => _editTransaction(txn, categoryNames),
-                        onDelete: txn.type == TransactionType.balanceAdjustment
-                            ? null
-                            : () => _deleteTransaction(txn),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
+    final transactionSlivers = transactionsAsync.when<List<Widget>>(
+      loading: () => [
+        const SliverToBoxAdapter(
+          child: Center(child: CircularProgressIndicator()),
         ),
       ],
+      error: (e, st) => [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+            child: Text(l10n.homeLoadErrorMessage),
+          ),
+        ),
+      ],
+      data: (transactions) => [
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          sliver: SliverToBoxAdapter(
+            child: _IncomeExpenseSummary(transactions: transactions),
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: 10.h)),
+        if (transactions.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+              child: Text(
+                l10n.homeEmptyTransactionsMessage,
+                style: TextStyle(color: AppColors.muted, fontSize: 13.sp),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            sliver: SliverList.builder(
+              itemCount: transactions.length,
+              itemBuilder: (context, index) {
+                final txn = transactions[index];
+                final isFirst = index == 0;
+                final isLast = index == transactions.length - 1;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.vertical(
+                      top: isFirst ? Radius.circular(12.r) : Radius.zero,
+                      bottom: isLast ? Radius.circular(12.r) : Radius.zero,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    child: _TransactionRow(
+                      merchant: txn.merchant?.isNotEmpty == true
+                          ? txn.merchant!
+                          : switch (txn.type) {
+                              TransactionType.expense =>
+                                l10n.transactionTypeExpenseLabel,
+                              TransactionType.income =>
+                                l10n.transactionTypeIncomeLabel,
+                              TransactionType.transfer =>
+                                l10n.transactionTypeTransferLabel,
+                              TransactionType.balanceAdjustment =>
+                                l10n.transactionTypeBalanceAdjustmentLabel,
+                            },
+                      meta: l10n.homeTransactionMeta(
+                        _formatDateLabel(context, l10n, txn.occurredAt),
+                        [
+                          txn.type == TransactionType.transfer
+                              ? l10n.transactionTypeTransferLabel
+                              : (categoryNames[txn.categoryId] ??
+                                    l10n.categoryUnknownLabel),
+                          if (txn.status == TransactionStatus.pending)
+                            l10n.entryStatusPendingLabel,
+                        ].join(' · '),
+                      ),
+                      amount: _formatAmount(context, txn),
+                      isIncome: txn.type == TransactionType.income,
+                      showDivider: !isLast,
+                      onEdit: txn.type == TransactionType.balanceAdjustment
+                          ? null
+                          : () => _editTransaction(txn, categoryNames),
+                      onDelete: txn.type == TransactionType.balanceAdjustment
+                          ? null
+                          : () => _deleteTransaction(txn),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16.w, 16.w, 16.w, 8.h),
+          sliver: SliverList.list(
+            children: [
+              _BalanceSummary(balancesByCurrency: balancesByCurrency),
+              SizedBox(height: 18.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    l10n.homeTransactionsTitle,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  DropdownMenu<String>(
+                    initialSelection: _range,
+                    onSelected: _onRangeSelected,
+                    label: Text(l10n.homePeriodFilterLabel),
+                    textStyle: TextStyle(fontSize: 13.sp),
+                    dropdownMenuEntries: rangeLabels.entries
+                        .map(
+                          (entry) => DropdownMenuEntry(
+                            value: entry.key,
+                            label: entry.value,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
+              if (_range == 'custom') ...[
+                SizedBox(height: 4.h),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _pickCustomRange,
+                    child: Text(
+                      _customRangeLabel(context, l10n),
+                      style: TextStyle(fontSize: 12.sp),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        ...transactionSlivers,
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
+      ],
+    );
+  }
+}
+
+class _IncomeExpenseSummary extends StatelessWidget {
+  const _IncomeExpenseSummary({required this.transactions});
+
+  final List<Transaction> transactions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final incomeByCurrency = <String, double>{};
+    final expenseByCurrency = <String, double>{};
+    for (final transaction in transactions) {
+      if (transaction.status != TransactionStatus.settled) {
+        continue;
+      }
+      switch (transaction.type) {
+        case TransactionType.income:
+          incomeByCurrency.update(
+            transaction.currencyCode,
+            (value) => value + transaction.amount,
+            ifAbsent: () => transaction.amount,
+          );
+          break;
+        case TransactionType.expense:
+          expenseByCurrency.update(
+            transaction.currencyCode,
+            (value) => value + transaction.amount,
+            ifAbsent: () => transaction.amount,
+          );
+          break;
+        case TransactionType.transfer:
+        case TransactionType.balanceAdjustment:
+          break;
+      }
+    }
+    final currencies = {
+      ...incomeByCurrency.keys,
+      ...expenseByCurrency.keys,
+    }.toList()..sort();
+
+    String money(double value, String currencyCode) {
+      return NumberFormat.simpleCurrency(
+        name: currencyCode,
+        locale: Localizations.localeOf(context).toLanguageTag(),
+      ).format(value);
+    }
+
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.homeIncomeExpenseSummaryTitle,
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: 8.h),
+            if (currencies.isEmpty)
+              Text(
+                l10n.homeNoSettledActivityMessage,
+                style: TextStyle(color: AppColors.muted, fontSize: 13.sp),
+              )
+            else
+              for (final currencyCode in currencies)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        currencyCode,
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(l10n.homeIncomeLabel),
+                          Text(
+                            money(
+                              incomeByCurrency[currencyCode] ?? 0,
+                              currencyCode,
+                            ),
+                            style: TextStyle(
+                              color: AppColors.accent,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(l10n.homeExpenseLabel),
+                          Text(
+                            money(
+                              expenseByCurrency[currencyCode] ?? 0,
+                              currencyCode,
+                            ),
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -342,6 +509,7 @@ class _TransactionRow extends StatelessWidget {
     required this.meta,
     required this.amount,
     this.isIncome = false,
+    this.showDivider = true,
     this.onEdit,
     this.onDelete,
   });
@@ -349,6 +517,7 @@ class _TransactionRow extends StatelessWidget {
   final String meta;
   final String amount;
   final bool isIncome;
+  final bool showDivider;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -356,9 +525,11 @@ class _TransactionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 12.h),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line)),
-      ),
+      decoration: showDivider
+          ? const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.line)),
+            )
+          : null,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

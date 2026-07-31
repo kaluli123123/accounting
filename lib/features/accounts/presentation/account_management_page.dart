@@ -218,8 +218,7 @@ class AccountManagementPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.accountManagementPageTitle)),
       body: accountsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) =>
-            Center(child: Text(l10n.accountLoadErrorMessage(e.toString()))),
+        error: (e, st) => Center(child: Text(l10n.accountLoadErrorMessage)),
         data: (accounts) => Padding(
           padding: EdgeInsets.all(16.w),
           child: Column(

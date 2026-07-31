@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../features/sync/domain/sync_models.dart';
 import '../../features/sync/domain/sync_repository.dart';
 import '../database/app_database.dart';
+import 'csv_transfer_service.dart';
 
 /// 结构化备份预览；只有通过完整格式和引用校验的文档才能进入恢复步骤。
 class StructuredBackupPreview {
@@ -38,11 +40,43 @@ class StructuredBackupService {
       final adjustments = await _db.select(_db.balanceAdjustments).get();
       final templates = await _db.select(_db.transactionTemplates).get();
       final rules = await _db.select(_db.cashFlowRules).get();
+      final importBatchCounts = <String, int>{};
+      final importBatchDates = <String, DateTime>{};
+      for (final transaction in transactions) {
+        final batchId = transaction.importBatchId;
+        if (batchId == null || batchId.isEmpty) continue;
+        importBatchCounts.update(
+          batchId,
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+        final currentDate = importBatchDates[batchId];
+        if (currentDate == null ||
+            transaction.createdAt.isBefore(currentDate)) {
+          importBatchDates[batchId] = transaction.createdAt;
+        }
+      }
+      final importBatchIds = importBatchCounts.keys.toList()..sort();
       final document = <String, Object?>{
         'format': 'accounting-structured-backup',
         'formatVersion': 3,
         'databaseSchemaVersion': _db.schemaVersion,
         'exportedAt': DateTime.now().toUtc().toIso8601String(),
+        'importBatches': [
+          for (final batchId in importBatchIds)
+            {
+              'id': batchId,
+              'importedAt': importBatchDates[batchId]!.toIso8601String(),
+              'transactionCount': importBatchCounts[batchId],
+            },
+        ],
+        'importMappingRules': {
+          'transactionHeaders': CsvTransferService.headers,
+          'accountReference': 'stableIdOrUniqueExactName',
+          'categoryReference': 'stableIdOrUniqueExactName',
+          'unknownReference': 'reject',
+          'ambiguousReference': 'reject',
+        },
         'accounts': [
           for (final row in accounts)
             {
@@ -170,12 +204,9 @@ class StructuredBackupService {
   }
 
   /// 解码并完整校验备份；任何字段或跨表引用异常都会拒绝进入恢复确认页。
-  StructuredBackupPreview preview(Uint8List bytes) {
+  Future<StructuredBackupPreview> preview(Uint8List bytes) async {
     try {
-      final decoded = jsonDecode(utf8.decode(bytes));
-      if (decoded is! Map<String, Object?>) {
-        throw const FormatException('Backup root must be an object');
-      }
+      final decoded = await compute(_decodeStructuredBackupDocument, bytes);
       final data = _parseBackup(decoded);
       return StructuredBackupPreview._(
         data,
@@ -626,6 +657,14 @@ Set<String> _uniqueIds(List<Map<String, Object?>> rows, String tableName) {
     }
   }
   return ids;
+}
+
+Map<String, Object?> _decodeStructuredBackupDocument(Uint8List bytes) {
+  final decoded = jsonDecode(utf8.decode(bytes));
+  if (decoded is! Map<String, Object?>) {
+    throw const FormatException('Backup root must be an object');
+  }
+  return decoded;
 }
 
 String _string(Map<String, Object?> row, String key) {

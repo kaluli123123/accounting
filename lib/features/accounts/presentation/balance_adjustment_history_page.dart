@@ -37,11 +37,8 @@ class BalanceAdjustmentHistoryPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.balanceAdjustmentHistoryPageTitle)),
       body: historyAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => Center(
-          child: Text(
-            l10n.balanceAdjustmentHistoryLoadErrorMessage(e.toString()),
-          ),
-        ),
+        error: (e, st) =>
+            Center(child: Text(l10n.balanceAdjustmentHistoryLoadErrorMessage)),
         data: (history) {
           final accountNames = <String, String>{
             for (final account in accountsAsync.value ?? const <Account>[])

@@ -205,8 +205,7 @@ class _CategoryManagementPageState
       appBar: AppBar(title: Text(l10n.categoryManagementPageTitle)),
       body: categoriesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) =>
-            Center(child: Text(l10n.categoryLoadErrorMessage(e.toString()))),
+        error: (e, st) => Center(child: Text(l10n.categoryLoadErrorMessage)),
         data: (categories) => _buildBody(categories),
       ),
     );

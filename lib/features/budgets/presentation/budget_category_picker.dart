@@ -37,7 +37,7 @@ class _BudgetCategoryPickerContent extends ConsumerWidget {
         ),
         error: (e, st) => Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(l10n.categoryLoadErrorMessage(e.toString())),
+          child: Text(l10n.categoryLoadErrorMessage),
         ),
         data: (categories) => categories.isEmpty
             ? Padding(

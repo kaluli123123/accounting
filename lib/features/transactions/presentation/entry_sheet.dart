@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,10 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/categories/category_display_name.dart';
 import '../../../core/categories/category_providers.dart';
 import '../../../core/firebase/firebase_runtime.dart';
-import '../../../core/ocr/local_receipt_heuristics.dart';
 import '../../../core/ocr/receipt_extraction_service.dart';
-import '../../../core/ocr/text_recognition_service.dart';
-import '../../../core/ocr/web_ocr_consent.dart';
 import '../../../core/screenshots/latest_screenshot_gateway.dart';
 import '../../../core/screenshots/screenshot_suggestion.dart';
 import '../../../core/theme/app_theme.dart';
@@ -79,6 +76,8 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   TransactionStatus _status = TransactionStatus.settled;
   bool _saving = false;
   bool _ocrRunning = false;
+  String? _attachmentFeedback;
+  bool _attachmentFeedbackIsError = false;
   Set<ReceiptField> _lowConfidenceFields = {};
   DateTime _date = DateTime.now();
   final _merchantController = TextEditingController();
@@ -392,8 +391,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
       }
       return;
     } catch (error) {
+      debugPrint('Entry save failed: $error');
       if (mounted) {
-        notify(l10n.entrySaveFailedMessage(error.toString()));
+        notify(l10n.entrySaveFailedMessage);
       }
       return;
     } finally {
@@ -478,17 +478,18 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
     if (result != null) setState(() => _merchantController.text = result);
   }
 
-  /// 金额旁"扫一扫"快捷入口：自定义选图页单选模式，选好后替换当前附件并
-  /// 立即跑本地 OCR 自动预填；只保存到表单，仍需用户点保存确认。
+  /// 金额旁"扫一扫"快捷入口：选好图片后替换当前附件，并通过项目统一的
+  /// Firebase AI 结构化提取服务预填；结果只停留在表单，仍需用户主动保存。
   Future<void> _quickScanAttachment() async {
     final picked = await MediaPickerPage.open(context, multiSelect: false);
     if (picked == null || picked.isEmpty || !mounted) return;
     final image = picked.first;
     final l10n = AppLocalizations.of(context)!;
     if (image.bytes.length > maxTransactionAttachmentBytes) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.entryAttachmentTooLarge)));
+      setState(() {
+        _attachmentFeedback = l10n.entryAttachmentTooLarge;
+        _attachmentFeedbackIsError = true;
+      });
       return;
     }
     final attachment = TransactionAttachmentDraft(
@@ -499,8 +500,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
     setState(() {
       _attachmentEdited = true;
       _attachments = [attachment];
+      _attachmentFeedback = null;
     });
-    unawaited(_autoFillFromLocalOcr(attachment));
+    await _extractAttachment();
   }
 
   /// 底部"添加凭证"：自定义选图页多选模式，选好的图片追加到现有附件里。
@@ -527,12 +529,60 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
       setState(() {
         _attachmentEdited = true;
         _attachments = [..._attachments, ...accepted];
+        _attachmentFeedback = null;
       });
     }
     if (skipped > 0 && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.entryAttachmentTooLarge)));
+      setState(() {
+        _attachmentFeedback = l10n.entryAttachmentTooLarge;
+        _attachmentFeedbackIsError = true;
+      });
+    }
+  }
+
+  /// 从系统文件选择器追加一份 PDF 凭证，后续沿用图片相同的留存、移除与
+  /// Firebase AI 预填流程。
+  Future<void> _pickPdfAttachment() async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: [
+          XTypeGroup(
+            label: l10n.entryAttachmentPdfFileLabel,
+            extensions: const ['pdf'],
+            mimeTypes: const ['application/pdf'],
+          ),
+        ],
+      );
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > maxTransactionAttachmentBytes) {
+        setState(() {
+          _attachmentFeedback = l10n.entryAttachmentTooLarge;
+          _attachmentFeedbackIsError = true;
+        });
+        return;
+      }
+      setState(() {
+        _attachmentEdited = true;
+        _attachments = [
+          ..._attachments,
+          TransactionAttachmentDraft(
+            fileName: file.name,
+            mimeType: 'application/pdf',
+            bytes: bytes,
+          ),
+        ];
+        _attachmentFeedback = null;
+      });
+    } catch (error) {
+      debugPrint('PDF attachment selection failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _attachmentFeedback = l10n.entryAttachmentReadFailedMessage;
+        _attachmentFeedbackIsError = true;
+      });
     }
   }
 
@@ -540,54 +590,8 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
     setState(() {
       _attachmentEdited = true;
       _attachments = [];
+      _attachmentFeedback = null;
     });
-  }
-
-  /// 拍照/选图后自动跑本地 OCR(iOS Vision / Android ML Kit / Web
-  /// PaddleOCR.js)做尽力而为的预填；识别不出内容或出错都静默跳过，不打断
-  /// 记账流程,也不弹错误提示,这只是附加体验，人工点"识别并预填"仍走
-  /// Firebase AI 的完整结构化提取。
-  Future<void> _autoFillFromLocalOcr(
-    TransactionAttachmentDraft attachment,
-  ) async {
-    if (kIsWeb) {
-      if (!mounted) return;
-      final consented = await WebOcrConsent.ensure(context);
-      if (!consented || !mounted) return;
-    }
-    try {
-      final text = await const TextRecognitionService().recognize(
-        attachment.bytes,
-      );
-      if (!mounted || text.trim().isEmpty) return;
-      // 识别耗时期间用户可能已经换了张图或移除了附件；只在附件没变时套用。
-      if (_attachments.length != 1 ||
-          !identical(_attachments.first, attachment)) {
-        return;
-      }
-      final categories = await ref.read(categoryListProvider.future);
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      final result = extractReceiptFieldsLocally(text, categories, l10n);
-      if (result.confidence.isEmpty) return;
-      setState(() {
-        _attachments = [
-          TransactionAttachmentDraft(
-            fileName: attachment.fileName,
-            mimeType: attachment.mimeType,
-            bytes: attachment.bytes,
-            ocrCandidateJson: result.toJsonString(),
-          ),
-        ];
-      });
-      await _applyExtractionResult(result);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.entryOcrPrefilledMessage)));
-    } catch (_) {
-      // 本地识别失败就静默跳过。
-    }
   }
 
   /// 识别当前附件并只更新表单字段；任何结果都必须由用户再次检查并点保存。
@@ -595,12 +599,16 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
     if (_ocrRunning || _attachments.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     if (!FirebaseRuntime.isAvailable) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.settingsOcrConfigurationMessage)),
-      );
+      setState(() {
+        _attachmentFeedback = l10n.settingsOcrConfigurationMessage;
+        _attachmentFeedbackIsError = true;
+      });
       return;
     }
-    setState(() => _ocrRunning = true);
+    setState(() {
+      _ocrRunning = true;
+      _attachmentFeedback = null;
+    });
     try {
       final attachment = _attachments.first;
       final result = await const ReceiptExtractionService().extract(
@@ -616,25 +624,29 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
             bytes: attachment.bytes,
             ocrCandidateJson: result.toJsonString(),
           ),
+          ..._attachments.skip(1),
         ];
       });
       await _applyExtractionResult(result);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.entryOcrPrefilledMessage)));
-    } catch (_) {
+      setState(() {
+        _attachmentFeedback = l10n.entryOcrPrefilledMessage;
+        _attachmentFeedbackIsError = false;
+      });
+    } catch (error) {
+      debugPrint('Receipt extraction failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.entryOcrFailedMessage)));
+      setState(() {
+        _attachmentFeedback = l10n.entryOcrFailedMessage;
+        _attachmentFeedbackIsError = true;
+      });
     } finally {
       if (mounted) setState(() => _ocrRunning = false);
     }
   }
 
-  /// 把结构化识别结果(不管来自 Firebase AI 还是本地 OCR 启发式)套到表单
-  /// 字段；调用方负责决定何时展示"识别完成"提示。
+  /// 把 Firebase AI 返回的结构化候选套到表单字段；调用方负责决定何时展示
+  /// "识别完成"提示，且本方法不会保存交易。
   Future<void> _applyExtractionResult(ReceiptExtractionResult result) async {
     final l10n = AppLocalizations.of(context)!;
     final categories = await ref.read(categoryListProvider.future);
@@ -745,46 +757,66 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   }
 
   /// 添加凭证入口挪到表单最下方，支持多选追加：缩略图(带数量角标) +
-  /// 手动"识别并预填"(Firebase AI，只作用于第一张) + 移除全部。拍照/选图
-  /// 后的本地 OCR 自动预填走金额旁的"扫一扫"，见 [_quickScanAttachment]。
+  /// 手动"识别并预填"(Firebase AI，只作用于第一张) + 移除全部。保留与
+  /// 删除策略在选中附件后直接显示，避免用户误以为原图会被上传或永久保留。
   Widget _buildAttachmentSection(AppLocalizations l10n) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 12.h),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.receipt_long_outlined,
-            size: 18.sp,
-            color: AppColors.muted,
-          ),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Text(
-              l10n.entryAttachmentAddLabel,
-              style: TextStyle(fontSize: 14.sp),
-            ),
-          ),
-          _PhotoCaptureButton(
-            attachment: _attachments.isEmpty ? null : _attachments.first,
-            count: _attachments.length,
-            onTap: _pickAttachments,
+          Row(
+            children: [
+              Icon(
+                Icons.receipt_long_outlined,
+                size: 18.sp,
+                color: AppColors.muted,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  l10n.entryAttachmentAddLabel,
+                  style: TextStyle(fontSize: 14.sp),
+                ),
+              ),
+              _PhotoCaptureButton(
+                attachment: _attachments.isEmpty ? null : _attachments.first,
+                count: _attachments.length,
+                onTap: _pickAttachments,
+              ),
+              IconButton(
+                onPressed: _pickPdfAttachment,
+                tooltip: l10n.entryAttachmentPdfActionTooltip,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+              ),
+              if (_attachments.isNotEmpty)
+                IconButton(
+                  onPressed: _ocrRunning ? null : _extractAttachment,
+                  tooltip: l10n.entryOcrActionTooltip,
+                  icon: _ocrRunning
+                      ? SizedBox.square(
+                          dimension: 20.sp,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.auto_awesome),
+                ),
+              if (_attachments.isNotEmpty)
+                IconButton(
+                  onPressed: _removeAttachment,
+                  tooltip: l10n.entryAttachmentRemoveTooltip,
+                  icon: const Icon(Icons.close),
+                ),
+            ],
           ),
           if (_attachments.isNotEmpty)
-            IconButton(
-              onPressed: _ocrRunning ? null : _extractAttachment,
-              tooltip: l10n.entryOcrActionTooltip,
-              icon: _ocrRunning
-                  ? SizedBox.square(
-                      dimension: 20.sp,
-                      child: const CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome),
-            ),
-          if (_attachments.isNotEmpty)
-            IconButton(
-              onPressed: _removeAttachment,
-              tooltip: l10n.entryAttachmentRemoveTooltip,
-              icon: const Icon(Icons.close),
+            Padding(
+              padding: EdgeInsets.only(top: 4.h, left: 26.w),
+              child: Text(
+                l10n.entryAttachmentRetentionPolicy,
+                style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+              ),
             ),
         ],
       ),
@@ -996,6 +1028,22 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                               ),
                             ),
                             _buildMerchantSection(l10n),
+                            if (_attachmentFeedback case final message?)
+                              Semantics(
+                                liveRegion: true,
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: 6.h),
+                                  child: Text(
+                                    message,
+                                    style: TextStyle(
+                                      color: _attachmentFeedbackIsError
+                                          ? AppColors.danger
+                                          : AppColors.accent,
+                                      fontSize: 12.sp,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             _buildAttachmentSection(l10n),
                             if (_lowConfidenceFields.isNotEmpty)
                               Padding(
@@ -1337,9 +1385,7 @@ class _AccountPickerSheet extends ConsumerWidget {
         ),
         error: (e, st) => Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            AppLocalizations.of(context)!.accountLoadErrorMessage(e.toString()),
-          ),
+          child: Text(AppLocalizations.of(context)!.accountLoadErrorMessage),
         ),
         data: (accounts) => Column(
           mainAxisSize: MainAxisSize.min,
@@ -1473,7 +1519,7 @@ class _PhotoCaptureButton extends StatelessWidget {
                       ? AppLocalizations.of(context)!.entryAttachmentAddLabel
                       : AppLocalizations.of(
                           context,
-                        )!.screenshotSuggestionAttachedLabel,
+                        )!.entryAttachmentAttachedLabel,
                   style: TextStyle(fontSize: 9.sp, color: AppColors.muted),
                   textAlign: TextAlign.center,
                 ),

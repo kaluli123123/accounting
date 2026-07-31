@@ -17,8 +17,22 @@ import '../../budgets/application/budget_providers.dart';
 import '../../transactions/application/transaction_providers.dart';
 import '../../transactions/domain/transaction.dart';
 
-/// 报表页：时间范围切换(周/月/季度/年/自定义) + 支出总额/预算剩余/分类占比
-/// (真实数据) + 余额变化审计入口。
+typedef _CurrencyReportData = ({
+  double budgetRemaining,
+  List<MapEntry<String, double>> categoryExpenses,
+  String currencyCode,
+  double totalExpense,
+  double totalIncome,
+});
+
+typedef _BalanceChangeData = ({
+  Map<String, double> adjustments,
+  List<String> currencyCodes,
+  Map<String, double> transactions,
+});
+
+/// 报表页：时间范围切换(周/月/季度/年/自定义) + 收支总额/预算剩余/
+/// 支出分类占比(真实数据) + 余额变化审计入口。
 class ReportsPage extends ConsumerStatefulWidget {
   const ReportsPage({super.key});
 
@@ -29,6 +43,13 @@ class ReportsPage extends ConsumerStatefulWidget {
 class _ReportsPageState extends ConsumerState<ReportsPage> {
   String _range = 'month';
   DateTimeRange? _customRange;
+  List<Transaction>? _cachedPeriodTransactions;
+  List<BudgetWithSpent>? _cachedBudgets;
+  List<_CurrencyReportData>? _cachedReportData;
+  List<Transaction>? _cachedMonthTransactions;
+  List<BalanceAdjustment>? _cachedAdjustments;
+  DateTime? _cachedMonthStart;
+  _BalanceChangeData? _cachedBalanceChangeData;
 
   Future<void> _pickCustomRange() async {
     final picked = await showDateRangePicker(
@@ -118,6 +139,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             DropdownMenu<String>(
               initialSelection: _range,
               onSelected: _onRangeSelected,
+              label: Text(l10n.reportsPeriodFilterLabel),
               dropdownMenuEntries: rangeLabels.entries
                   .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
                   .toList(),
@@ -131,20 +153,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         SizedBox(height: 12.h),
         periodTransactionsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Text(l10n.reportsLoadErrorMessage(e.toString())),
+          error: (e, st) => Text(l10n.reportsLoadErrorMessage),
           data: (periodTransactions) {
-            final expenseTxns = periodTransactions
-                .where(
-                  (t) =>
-                      t.type == TransactionType.expense &&
-                      t.status == TransactionStatus.settled,
-                )
-                .toList();
             final budgets = budgetsAsync.value ?? const <BudgetWithSpent>[];
-            final currencyCodes = {
-              ...expenseTxns.map((transaction) => transaction.currencyCode),
-              ...budgets.map((item) => item.budget.currencyCode),
-            }.toList()..sort();
+            final reportData = _summarizeReport(periodTransactions, budgets);
 
             return Card(
               child: Padding(
@@ -152,11 +164,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (currencyCodes.isEmpty)
+                    if (reportData.isEmpty)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 8.h),
                         child: Text(
-                          l10n.reportsNoExpenseMessage,
+                          l10n.reportsNoActivityMessage,
                           style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 13.sp,
@@ -164,21 +176,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         ),
                       )
                     else
-                      for (final currencyCode in currencyCodes)
-                        _CurrencyExpenseSection(
-                          currencyCode: currencyCode,
-                          transactions: expenseTxns
-                              .where(
-                                (transaction) =>
-                                    transaction.currencyCode == currencyCode,
-                              )
-                              .toList(),
-                          budgets: budgets
-                              .where(
-                                (item) =>
-                                    item.budget.currencyCode == currencyCode,
-                              )
-                              .toList(),
+                      for (final data in reportData)
+                        _CurrencyReportSection(
+                          data: data,
                           categoryNames: categoryNames,
                         ),
                   ],
@@ -230,6 +230,92 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
   }
 
+  /// Drift/Riverpod 会在交易或预算改变时发出新的列表实例；缓存同一实例的聚合
+  /// 结果，避免主题、语言或其他页面状态触发重建时重复扫描整批报表数据。
+  List<_CurrencyReportData> _summarizeReport(
+    List<Transaction> transactions,
+    List<BudgetWithSpent> budgets,
+  ) {
+    if (identical(transactions, _cachedPeriodTransactions) &&
+        identical(budgets, _cachedBudgets) &&
+        _cachedReportData != null) {
+      return _cachedReportData!;
+    }
+
+    final currencyCodes = <String>{};
+    final totalExpenses = <String, double>{};
+    final totalIncomes = <String, double>{};
+    final budgetRemaining = <String, double>{};
+    final expensesByCurrencyAndCategory = <String, Map<String, double>>{};
+
+    for (final transaction in transactions) {
+      if (transaction.status != TransactionStatus.settled) {
+        continue;
+      }
+      final currencyCode = transaction.currencyCode;
+      switch (transaction.type) {
+        case TransactionType.expense:
+          currencyCodes.add(currencyCode);
+          totalExpenses.update(
+            currencyCode,
+            (value) => value + transaction.amount,
+            ifAbsent: () => transaction.amount,
+          );
+          final categoryId = transaction.categoryId ?? '';
+          expensesByCurrencyAndCategory
+              .putIfAbsent(currencyCode, () => <String, double>{})
+              .update(
+                categoryId,
+                (value) => value + transaction.amount,
+                ifAbsent: () => transaction.amount,
+              );
+          break;
+        case TransactionType.income:
+          currencyCodes.add(currencyCode);
+          totalIncomes.update(
+            currencyCode,
+            (value) => value + transaction.amount,
+            ifAbsent: () => transaction.amount,
+          );
+          break;
+        case TransactionType.transfer:
+        case TransactionType.balanceAdjustment:
+          break;
+      }
+    }
+
+    for (final item in budgets) {
+      final currencyCode = item.budget.currencyCode;
+      currencyCodes.add(currencyCode);
+      budgetRemaining.update(
+        currencyCode,
+        (value) => value + item.remaining,
+        ifAbsent: () => item.remaining,
+      );
+    }
+
+    final sortedCurrencyCodes = currencyCodes.toList()..sort();
+    final result = <_CurrencyReportData>[];
+    for (final currencyCode in sortedCurrencyCodes) {
+      final categoryExpenses =
+          expensesByCurrencyAndCategory[currencyCode]?.entries.toList() ??
+          <MapEntry<String, double>>[];
+      categoryExpenses.sort((a, b) => b.value.compareTo(a.value));
+      result.add((
+        budgetRemaining: budgetRemaining[currencyCode] ?? 0,
+        categoryExpenses: categoryExpenses,
+        currencyCode: currencyCode,
+        totalExpense: totalExpenses[currencyCode] ?? 0,
+        totalIncome: totalIncomes[currencyCode] ?? 0,
+      ));
+    }
+
+    _cachedPeriodTransactions = transactions;
+    _cachedBudgets = budgets;
+    _cachedReportData = result;
+    return result;
+  }
+
   /// "本月交易变化"(expense/income 净额) + "手动调整"(当月 BalanceAdjustment
   /// 的 deltaAmount 求和)，两者都固定按自然月计算，和页面顶部的 `_range`
   /// 筛选器无关(这张卡片的文案本身就写死"本月")。
@@ -241,6 +327,40 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     DateTime monthStart,
     DateTime monthEnd,
   ) {
+    final data = _summarizeBalanceChanges(
+      monthTransactions,
+      adjustments,
+      monthStart,
+      monthEnd,
+    );
+    if (data.currencyCodes.isEmpty) {
+      return l10n.reportsNoBalanceChangeMessage;
+    }
+    return data.currencyCodes
+        .map(
+          (currencyCode) => l10n.reportsCurrencyBalanceChangeSummary(
+            currencyCode,
+            _money(context, data.transactions[currencyCode] ?? 0, currencyCode),
+            _money(context, data.adjustments[currencyCode] ?? 0, currencyCode),
+          ),
+        )
+        .join('\n');
+  }
+
+  /// 缓存固定自然月的净交易与余额调整聚合；只有底层列表或月份改变时才重算。
+  _BalanceChangeData _summarizeBalanceChanges(
+    List<Transaction>? monthTransactions,
+    List<BalanceAdjustment>? adjustments,
+    DateTime monthStart,
+    DateTime monthEnd,
+  ) {
+    if (identical(monthTransactions, _cachedMonthTransactions) &&
+        identical(adjustments, _cachedAdjustments) &&
+        monthStart == _cachedMonthStart &&
+        _cachedBalanceChangeData != null) {
+      return _cachedBalanceChangeData!;
+    }
+
     final netTransactions = <String, double>{};
     for (final transaction in monthTransactions ?? const <Transaction>[]) {
       if (transaction.status == TransactionStatus.pending) {
@@ -273,37 +393,31 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       ...netTransactions.keys,
       ...netAdjustments.keys,
     }.toList()..sort();
-    if (currencyCodes.isEmpty) {
-      return l10n.reportsNoBalanceChangeMessage;
-    }
-    return currencyCodes
-        .map(
-          (currencyCode) => l10n.reportsCurrencyBalanceChangeSummary(
-            currencyCode,
-            _money(context, netTransactions[currencyCode] ?? 0, currencyCode),
-            _money(context, netAdjustments[currencyCode] ?? 0, currencyCode),
-          ),
-        )
-        .join('\n');
+    final result = (
+      adjustments: Map<String, double>.unmodifiable(netAdjustments),
+      currencyCodes: List<String>.unmodifiable(currencyCodes),
+      transactions: Map<String, double>.unmodifiable(netTransactions),
+    );
+    _cachedMonthTransactions = monthTransactions;
+    _cachedAdjustments = adjustments;
+    _cachedMonthStart = monthStart;
+    _cachedBalanceChangeData = result;
+    return result;
   }
 }
 
-class _CurrencyExpenseSection extends StatelessWidget {
-  const _CurrencyExpenseSection({
-    required this.currencyCode,
-    required this.transactions,
-    required this.budgets,
+class _CurrencyReportSection extends StatelessWidget {
+  const _CurrencyReportSection({
+    required this.data,
     required this.categoryNames,
   });
 
-  final String currencyCode;
-  final List<Transaction> transactions;
-  final List<BudgetWithSpent> budgets;
+  final _CurrencyReportData data;
   final Map<String, String> categoryNames;
 
   String _money(BuildContext context, double value) {
     return NumberFormat.simpleCurrency(
-      name: currencyCode,
+      name: data.currencyCode,
       locale: Localizations.localeOf(context).toLanguageTag(),
     ).format(value);
   }
@@ -311,25 +425,6 @@ class _CurrencyExpenseSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final totalExpense = transactions.fold(
-      0.0,
-      (sum, transaction) => sum + transaction.amount,
-    );
-    final budgetRemaining = budgets.fold(
-      0.0,
-      (sum, item) => sum + item.remaining,
-    );
-    final byCategory = <String, double>{};
-    for (final transaction in transactions) {
-      final categoryId = transaction.categoryId ?? '';
-      byCategory.update(
-        categoryId,
-        (value) => value + transaction.amount,
-        ifAbsent: () => transaction.amount,
-      );
-    }
-    final sortedCategories = byCategory.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
 
     return Padding(
       padding: EdgeInsets.only(bottom: 16.h),
@@ -337,27 +432,34 @@ class _CurrencyExpenseSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.reportsCurrencySectionTitle(currencyCode),
+            l10n.reportsCurrencySectionTitle(data.currencyCode),
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
           ),
           _CategoryRow(
+            label: l10n.reportsTotalIncomeLabel,
+            value: _money(context, data.totalIncome),
+            isIncome: true,
+          ),
+          _CategoryRow(
             label: l10n.reportsTotalExpenseLabel,
-            value: _money(context, totalExpense),
+            value: _money(context, data.totalExpense),
           ),
           _CategoryRow(
             label: l10n.reportsBudgetRemainingLabel,
-            value: _money(context, budgetRemaining),
-            isIncome: budgetRemaining >= 0,
+            value: _money(context, data.budgetRemaining),
+            isIncome: data.budgetRemaining >= 0,
           ),
-          if (sortedCategories.isNotEmpty) const Divider(height: 20),
-          for (final entry in sortedCategories)
+          if (data.categoryExpenses.isNotEmpty) const Divider(height: 20),
+          for (final entry in data.categoryExpenses)
             _CategoryRow(
               label: categoryNames[entry.key] ?? entry.key,
-              value: totalExpense <= 0
+              value: data.totalExpense <= 0
                   ? _money(context, entry.value)
                   : l10n.reportsCategoryAmountShare(
                       _money(context, entry.value),
-                      (entry.value / totalExpense * 100).toStringAsFixed(0),
+                      (entry.value / data.totalExpense * 100).toStringAsFixed(
+                        0,
+                      ),
                     ),
             ),
         ],

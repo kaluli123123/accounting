@@ -135,9 +135,9 @@
   "@screenshotSuggestionUseAction": {
     "description": "悬浮提示卡片的\"使用\"按钮文案，点击后打开记一笔弹窗并附上该截图"
   },
-  "screenshotSuggestionAttachedLabel": "已附截图",
-  "@screenshotSuggestionAttachedLabel": {
-    "description": "记一笔弹窗顶部拍照按钮在已附加截图后显示的文案"
+  "entryAttachmentAttachedLabel": "已附凭证",
+  "@entryAttachmentAttachedLabel": {
+    "description": "记一笔弹窗已有任意来源附件时显示的文案"
   },
   "entryAttachmentAddLabel": "添加凭证",
   "@entryAttachmentAddLabel": {
@@ -150,6 +150,22 @@
   "entryAttachmentTooLarge": "单个附件不能超过 20 MB",
   "@entryAttachmentTooLarge": {
     "description": "选择的交易附件超过本地大小上限时的提示"
+  },
+  "entryAttachmentPdfFileLabel": "PDF 凭证",
+  "@entryAttachmentPdfFileLabel": {
+    "description": "系统文件选择器中的 PDF 凭证类型名称"
+  },
+  "entryAttachmentPdfActionTooltip": "选择 PDF 凭证",
+  "@entryAttachmentPdfActionTooltip": {
+    "description": "记账表单选择 PDF 凭证按钮的辅助说明"
+  },
+  "entryAttachmentReadFailedMessage": "无法打开该附件，请选择其他文件后重试",
+  "@entryAttachmentReadFailedMessage": {
+    "description": "交易附件选择或读取失败时的安全提示"
+  },
+  "entryAttachmentRetentionPolicy": "保存交易后，原文件只保留在当前账本中。保存前可在这里移除；之后删除交易也会同时删除附件。",
+  "@entryAttachmentRetentionPolicy": {
+    "description": "选中交易附件后显示的本地保留和删除策略"
   },
   "entryQuickScanLabel": "扫一扫",
   "@entryQuickScanLabel": {
@@ -270,14 +286,9 @@
   "@accountEmptyStateMessage": {
     "description": "账户列表为空时的占位提示"
   },
-  "accountLoadErrorMessage": "账户加载失败：{error}",
+  "accountLoadErrorMessage": "账户加载失败，请重试",
   "@accountLoadErrorMessage": {
-    "description": "账户列表加载失败时的提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "账户列表加载失败时不暴露内部异常的提示"
   },
   "accountDialogSave": "保存",
   "@accountDialogSave": {
@@ -340,14 +351,9 @@
   "@balanceAdjustmentHistoryEmptyMessage": {
     "description": "余额调整记录列表为空时的占位提示"
   },
-  "balanceAdjustmentHistoryLoadErrorMessage": "加载失败：{error}",
+  "balanceAdjustmentHistoryLoadErrorMessage": "余额记录加载失败，请重试",
   "@balanceAdjustmentHistoryLoadErrorMessage": {
-    "description": "余额调整记录加载失败时的提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "余额调整记录加载失败时不暴露内部异常的提示"
   },
   "balanceAdjustmentNoteLine": "备注：{note}",
   "@balanceAdjustmentNoteLine": {
@@ -449,14 +455,9 @@
   "@budgetEmptyStateMessage": {
     "description": "预算列表为空时的占位提示"
   },
-  "budgetLoadErrorMessage": "预算加载失败：{error}",
+  "budgetLoadErrorMessage": "预算加载失败，请重试",
   "@budgetLoadErrorMessage": {
-    "description": "预算列表加载失败时的提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "预算列表加载失败时不暴露内部异常的提示"
   },
   "budgetOverLimitLabel": "已超支",
   "@budgetOverLimitLabel": {
@@ -480,14 +481,9 @@
   "@homeEmptyTransactionsMessage": {
     "description": "首页交易流水在当前筛选范围内为空时的占位提示"
   },
-  "homeLoadErrorMessage": "加载失败：{error}",
+  "homeLoadErrorMessage": "交易流水加载失败，请重试",
   "@homeLoadErrorMessage": {
-    "description": "首页交易流水加载失败时的提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "首页交易流水加载失败时不暴露内部异常的提示"
   },
   "transactionTypeTransferLabel": "转账",
   "@transactionTypeTransferLabel": {
@@ -497,18 +493,17 @@
   "@reportsCustomRangeLabel": {
     "description": "报表页时间范围下拉的自定义选项文案"
   },
-  "reportsLoadErrorMessage": "加载失败：{error}",
+  "reportsLoadErrorMessage": "报表加载失败，请重试",
   "@reportsLoadErrorMessage": {
-    "description": "报表页数据加载失败时的提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "报表页数据加载失败时不暴露内部异常的提示"
   },
   "reportsNoExpenseMessage": "这段时间还没有支出记录",
   "@reportsNoExpenseMessage": {
     "description": "报表页分类占比在当前范围内没有支出数据时的占位提示"
+  },
+  "reportsNoActivityMessage": "这段时间还没有已结算的收入或支出",
+  "@reportsNoActivityMessage": {
+    "description": "报表页当前范围没有已结算收支时的提示"
   },
   "excelExportPageTitle": "导出 Excel",
   "@excelExportPageTitle": {
@@ -566,14 +561,9 @@
   "@excelExportButtonLabel": {
     "description": "Excel 导出页的导出按钮文案"
   },
-  "excelExportFailedMessage": "导出失败：{error}",
+  "excelExportFailedMessage": "导出失败，账本数据没有改变",
   "@excelExportFailedMessage": {
-    "description": "Excel 导出过程中发生异常时的提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "Excel 导出失败时不暴露内部异常的提示"
   },
   "settingsDataTransferTitle": "数据导入 / 导出",
   "@settingsDataTransferTitle": {
@@ -635,14 +625,9 @@
       }
     }
   },
-  "csvOperationFailed": "操作失败：{error}",
+  "csvOperationFailed": "操作失败，账本数据没有改变",
   "@csvOperationFailed": {
-    "description": "CSV 导入导出操作失败提示",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "CSV 导入导出失败时不暴露内部异常的提示"
   },
   "csvRecentBatchesTitle": "最近导入",
   "@csvRecentBatchesTitle": {
@@ -826,6 +811,12 @@
   "settingsSecuritySectionTitle": "本地安全",
   "appLockSettingTitle": "生物识别锁",
   "appLockSettingSubtitle": "离开 App 后锁定，使用生物识别或设备密码解锁",
+  "appLockTimeoutTitle": "离开后锁定",
+  "appLockTimeoutDialogTitle": "选择锁定等待时间",
+  "appLockTimeoutImmediately": "立即",
+  "appLockTimeoutThirtySeconds": "30 秒",
+  "appLockTimeoutOneMinute": "1 分钟",
+  "appLockTimeoutFiveMinutes": "5 分钟",
   "appLockUnsupportedMessage": "当前设备未设置可用的生物识别或设备密码",
   "appLockReason": "验证身份以访问记账数据",
   "appLockScreenTitle": "记账数据已锁定",
@@ -973,13 +964,9 @@
   "planningNoteFieldLabel": "备注（可选）",
   "planningRequiredFieldsError": "请填写名称、有效金额、账户和分类",
   "planningTransferCurrencyMismatchError": "转出和转入账户的币种必须一致",
-  "planningOperationFailed": "操作失败：{error}",
+  "planningOperationFailed": "计划操作失败，账本数据没有改变",
   "@planningOperationFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "模板或计划操作失败时不暴露内部异常的提示"
   },
   "planningEditTooltip": "编辑",
   "templateDetailLine": "{type} · {account} · {amount}",
@@ -1051,14 +1038,6 @@
   "navigationBudget": "预算",
   "navigationShared": "共享",
   "navigationSettings": "设置",
-  "loginFailedMessage": "登录失败：{error}",
-  "@loginFailedMessage": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "loginWelcomeTitle": "欢迎回来",
   "loginWelcomeSubtitle": "记录自己的生活，也可以和家人、朋友一起记。",
   "loginEmailFieldLabel": "邮箱",
@@ -1122,6 +1101,8 @@
       }
     }
   },
+  "reportsPeriodFilterLabel": "报表时间范围",
+  "reportsTotalIncomeLabel": "收入总额",
   "reportsTotalExpenseLabel": "支出总额",
   "reportsBudgetRemainingLabel": "预算剩余（本月）",
   "reportsCategoryAmountShare": "{amount} · {share}%",
@@ -1228,6 +1209,8 @@
   "settingsCloudIdentityUnavailableSubtitle": "Firebase 尚未配置，本地功能不受影响",
   "settingsCloudIdentityEnabledMessage": "云端身份已启用，现有本地变更将在同步时上传",
   "settingsCloudIdentityFailedMessage": "云端身份启用失败，本地账本未受影响",
+  "settingsLocalRecoveryWarningTitle": "当前账本只保存在这台设备",
+  "settingsLocalRecoveryWarningMessage": "卸载 App、清除应用数据或换机后无法自动恢复。请先导出结构化备份，或启用云端身份。",
   "settingsUsageSection": "使用方式",
   "settingsOfflineAccountingTitle": "手动离线记账",
   "settingsOfflineAccountingSubtitle": "无网络也可以继续记录",
@@ -1247,13 +1230,9 @@
   "settingsSignOutTitle": "退出当前账号",
   "settingsSignOutSubtitle": "本地数据不会被自动删除",
   "categoryManagementPageTitle": "分类管理",
-  "categoryLoadErrorMessage": "分类加载失败：{error}",
+  "categoryLoadErrorMessage": "分类加载失败，请重试",
   "@categoryLoadErrorMessage": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "分类加载失败时不暴露内部异常的提示"
   },
   "categoryManagementDescription": "设置和记账使用同一套一级/二级分类。",
   "categoryMyCategoriesTitle": "我的分类",
@@ -1265,13 +1244,9 @@
   "entryInvalidExpressionError": "请输入正确的金额表达式",
   "entrySavedSnackbar": "已保存这笔记账",
   "entryUpdatedSnackbar": "已更新这笔记账",
-  "entrySaveFailedMessage": "保存失败：{error}",
+  "entrySaveFailedMessage": "保存失败，账本数据没有改变",
   "@entrySaveFailedMessage": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "交易保存失败时不暴露内部异常的提示"
   },
   "entryTransferScopeMismatchMessage": "个人账户与共同账户不能直接互转，以免家庭同步泄漏私有账户信息",
   "entryAccountCurrencyMismatchError": "所选账户币种必须一致，且要与交易币种相同",
@@ -1290,6 +1265,11 @@
   "homeTodayLabel": "今天",
   "homeYesterdayLabel": "昨天",
   "homeTransactionsTitle": "交易流水",
+  "homePeriodFilterLabel": "交易时间范围",
+  "homeIncomeExpenseSummaryTitle": "本期收支",
+  "homeIncomeLabel": "收入",
+  "homeExpenseLabel": "支出",
+  "homeNoSettledActivityMessage": "这段时间还没有已结算的收入或支出",
   "homeTransactionMeta": "{date} · {category}",
   "@homeTransactionMeta": {
     "placeholders": {
@@ -1309,13 +1289,9 @@
   "transactionDeleteConfirmTitle": "删除交易",
   "transactionDeleteConfirmMessage": "删除后会同步恢复受影响账户的余额，确定继续吗？",
   "transactionDeletedSnackbar": "交易已删除，账户余额已恢复",
-  "transactionDeleteFailedMessage": "删除失败：{error}",
+  "transactionDeleteFailedMessage": "删除失败，账本数据没有改变",
   "@transactionDeleteFailedMessage": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
+    "description": "交易删除失败时不暴露内部异常的提示"
   },
   "seedAccountCash": "现金钱包",
   "seedAccountCreditCard": "信用卡",
@@ -1368,7 +1344,7 @@
   "authUnknownUserLabel": "未知用户",
   "fileTypeCsvLabel": "CSV 文件",
   "fileTypeExcelLabel": "Excel 文件",
-  "structuredBackupDescription": "完整备份包含账户、分类、流水、附件、预算、余额审计、模板与现金流计划，使用稳定 JSON 结构便于迁移和恢复。",
+  "structuredBackupDescription": "完整备份包含账户、分类、流水、附件、预算、余额审计、导入批次与映射规则、模板和现金流计划，使用稳定 JSON 结构便于迁移和恢复。",
   "structuredBackupButton": "导出完整结构化备份",
   "structuredBackupSelectRestoreButton": "选择 JSON 备份恢复",
   "structuredBackupFileTypeLabel": "记账结构化备份",

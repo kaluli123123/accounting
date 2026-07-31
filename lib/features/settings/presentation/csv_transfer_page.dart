@@ -284,7 +284,7 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
         ],
       );
       if (file == null) return;
-      final preview = ref
+      final preview = await ref
           .read(structuredBackupServiceProvider)
           .preview(await file.readAsBytes());
       if (mounted) setState(() => _backupPreview = preview);
@@ -349,15 +349,12 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
   }
 
   void _showError(Object error) {
+    debugPrint('Data transfer operation failed: $error');
     if (!mounted) {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppLocalizations.of(context)!.csvOperationFailed(error.toString()),
-        ),
-      ),
+      SnackBar(content: Text(AppLocalizations.of(context)!.csvOperationFailed)),
     );
   }
 
@@ -515,7 +512,7 @@ class _CsvTransferPageState extends ConsumerState<CsvTransferPage> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Text(l10n.csvOperationFailed(snapshot.error.toString()));
+                return Text(l10n.csvOperationFailed);
               }
               final batches = snapshot.data ?? const [];
               if (batches.isEmpty) {

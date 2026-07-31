@@ -26,7 +26,9 @@ class ScreenshotSuggestionController extends _$ScreenshotSuggestionController {
   @override
   ScreenshotSuggestion? build() {
     _listener = AppLifecycleListener(
-      onPause: () => _pausedAt = DateTime.now(),
+      onPause: () {
+        _pausedAt = DateTime.now();
+      },
       onResume: _handleResume,
     );
     ref.onDispose(() => _listener?.dispose());

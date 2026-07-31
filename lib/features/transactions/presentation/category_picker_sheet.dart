@@ -65,8 +65,7 @@ class _CategoryPickerContentState
         padding: EdgeInsets.all(18.w),
         child: categoriesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) =>
-              Center(child: Text(l10n.categoryLoadErrorMessage(e.toString()))),
+          error: (e, st) => Center(child: Text(l10n.categoryLoadErrorMessage)),
           data: (categories) {
             if (categories.isEmpty) {
               return Center(child: Text(l10n.categoryEmptyStateMessage));

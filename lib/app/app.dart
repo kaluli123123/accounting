@@ -27,6 +27,10 @@ class App extends ConsumerWidget {
     return ScreenUtilInit(
       designSize: kDesignSize,
       minTextAdapt: true,
+      // 默认字号解析器按屏幕宽度放大，会让桌面 Web 的窄弹窗出现超大文字；
+      // 显式走 scaleText，取宽高较小比例，同时保留移动端原有适配。
+      fontSizeResolver: (fontSize, screenUtil) =>
+          fontSize.toDouble() * screenUtil.scaleText,
       builder: (context, child) {
         return MaterialApp.router(
           onGenerateTitle: (context) =>

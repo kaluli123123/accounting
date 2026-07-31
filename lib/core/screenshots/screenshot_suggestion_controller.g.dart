@@ -65,7 +65,7 @@ final class ScreenshotSuggestionControllerProvider
 }
 
 String _$screenshotSuggestionControllerHash() =>
-    r'32ec15784d46a307e54c2a2e44a1785e25e8198e';
+    r'7042cc8ae83f4a5054aa37279697baeb4ee99152';
 
 /// 监听 App 真正从后台恢复的时刻，判断"切后台期间是否新产生了一张截图"，
 /// 命中则把它暴露成响应式状态，驱动 [AppShell] 上的全局悬浮提示卡片。
