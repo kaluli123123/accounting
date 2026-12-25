@@ -216,6 +216,23 @@ class _HomePageState extends ConsumerState<HomePage> {
               itemCount: transactions.length,
               itemBuilder: (context, index) {
                 final txn = transactions[index];
+                final hasMerchant = txn.merchant?.isNotEmpty == true;
+                final typeLabel = switch (txn.type) {
+                  TransactionType.expense => l10n.transactionTypeExpenseLabel,
+                  TransactionType.income => l10n.transactionTypeIncomeLabel,
+                  TransactionType.transfer => l10n.transactionTypeTransferLabel,
+                  TransactionType.balanceAdjustment =>
+                    l10n.transactionTypeBalanceAdjustmentLabel,
+                };
+                final date = _formatDateLabel(context, l10n, txn.occurredAt);
+                final details = [
+                  if (hasMerchant) typeLabel,
+                  if (txn.type == TransactionType.income ||
+                      txn.type == TransactionType.expense)
+                    categoryNames[txn.categoryId] ?? l10n.categoryUnknownLabel,
+                  if (txn.status == TransactionStatus.pending)
+                    l10n.entryStatusPendingLabel,
+                ].join(' · ');
                 final isFirst = index == 0;
                 final isLast = index == transactions.length - 1;
                 return DecoratedBox(
@@ -229,29 +246,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16.w),
                     child: _TransactionRow(
-                      merchant: txn.merchant?.isNotEmpty == true
-                          ? txn.merchant!
-                          : switch (txn.type) {
-                              TransactionType.expense =>
-                                l10n.transactionTypeExpenseLabel,
-                              TransactionType.income =>
-                                l10n.transactionTypeIncomeLabel,
-                              TransactionType.transfer =>
-                                l10n.transactionTypeTransferLabel,
-                              TransactionType.balanceAdjustment =>
-                                l10n.transactionTypeBalanceAdjustmentLabel,
-                            },
-                      meta: l10n.homeTransactionMeta(
-                        _formatDateLabel(context, l10n, txn.occurredAt),
-                        [
-                          txn.type == TransactionType.transfer
-                              ? l10n.transactionTypeTransferLabel
-                              : (categoryNames[txn.categoryId] ??
-                                    l10n.categoryUnknownLabel),
-                          if (txn.status == TransactionStatus.pending)
-                            l10n.entryStatusPendingLabel,
-                        ].join(' · '),
-                      ),
+                      merchant: hasMerchant ? txn.merchant! : typeLabel,
+                      meta: details.isEmpty
+                          ? date
+                          : l10n.homeTransactionMeta(date, details),
                       amount: _formatAmount(context, txn),
                       isIncome: txn.type == TransactionType.income,
                       showDivider: !isLast,
@@ -404,38 +402,37 @@ class _IncomeExpenseSummary extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l10n.homeIncomeLabel),
-                          Text(
-                            money(
-                              incomeByCurrency[currencyCode] ?? 0,
-                              currencyCode,
+                      for (final (label, amount, color) in [
+                        (
+                          l10n.homeIncomeLabel,
+                          incomeByCurrency[currencyCode] ?? 0.0,
+                          Theme.of(context).colorScheme.primary,
+                        ),
+                        (
+                          l10n.homeExpenseLabel,
+                          expenseByCurrency[currencyCode] ?? 0.0,
+                          Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ])
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(label),
+                            Flexible(
+                              child: Text(
+                                money(amount, currencyCode),
+                                textAlign: TextAlign.end,
+                                style: TextStyle(
+                                  color: color,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                            style: TextStyle(
-                              color: AppColors.accent,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l10n.homeExpenseLabel),
-                          Text(
-                            money(
-                              expenseByCurrency[currencyCode] ?? 0,
-                              currencyCode,
-                            ),
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -456,7 +453,7 @@ class _BalanceSummary extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        color: AppColors.ink,
+        color: const Color(0xFF142C46),
         borderRadius: BorderRadius.circular(22.r),
       ),
       child: Column(
@@ -483,15 +480,20 @@ class _BalanceSummary extends StatelessWidget {
                       entry.key,
                       style: TextStyle(color: Colors.white70, fontSize: 13.sp),
                     ),
-                    Text(
-                      NumberFormat.simpleCurrency(
-                        name: entry.key,
-                        locale: Localizations.localeOf(context).toLanguageTag(),
-                      ).format(entry.value),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20.sp,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        NumberFormat.simpleCurrency(
+                          name: entry.key,
+                          locale: Localizations.localeOf(context)
+                              .toLanguageTag(),
+                        ).format(entry.value),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontSize: 22.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -546,54 +548,57 @@ class _TransactionRow extends StatelessWidget {
                 ),
                 Text(
                   meta,
-                  style: TextStyle(color: AppColors.muted, fontSize: 12.sp),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12.sp,
+                  ),
                 ),
               ],
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                amount,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                  color: isIncome ? AppColors.accent : AppColors.ink,
-                ),
+          SizedBox(width: 8.w),
+          Flexible(
+            child: Text(
+              amount,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                fontWeight: FontWeight.w700,
+                color: isIncome
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurface,
               ),
-              if (onEdit != null || onDelete != null)
-                PopupMenuButton<_TransactionAction>(
-                  tooltip: AppLocalizations.of(
-                    context,
-                  )!.transactionActionsTooltip,
-                  onSelected: (action) {
-                    switch (action) {
-                      case _TransactionAction.edit:
-                        onEdit?.call();
-                      case _TransactionAction.delete:
-                        onDelete?.call();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (onEdit != null)
-                      PopupMenuItem(
-                        value: _TransactionAction.edit,
-                        child: Text(
-                          AppLocalizations.of(context)!.transactionEditAction,
-                        ),
-                      ),
-                    if (onDelete != null)
-                      PopupMenuItem(
-                        value: _TransactionAction.delete,
-                        child: Text(
-                          AppLocalizations.of(context)!.transactionDeleteAction,
-                        ),
-                      ),
-                  ],
-                ),
-            ],
+            ),
           ),
+          if (onEdit != null || onDelete != null)
+            PopupMenuButton<_TransactionAction>(
+              tooltip: AppLocalizations.of(context)!.transactionActionsTooltip,
+              onSelected: (action) {
+                switch (action) {
+                  case _TransactionAction.edit:
+                    onEdit?.call();
+                  case _TransactionAction.delete:
+                    onDelete?.call();
+                }
+              },
+              itemBuilder: (context) => [
+                if (onEdit != null)
+                  PopupMenuItem(
+                    value: _TransactionAction.edit,
+                    child: Text(
+                      AppLocalizations.of(context)!.transactionEditAction,
+                    ),
+                  ),
+                if (onDelete != null)
+                  PopupMenuItem(
+                    value: _TransactionAction.delete,
+                    child: Text(
+                      AppLocalizations.of(context)!.transactionDeleteAction,
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );

@@ -321,9 +321,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   Future<void> _save() async {
     if (_saving) return;
     final l10n = AppLocalizations.of(context)!;
-    void notify(String message) => ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    void notify(String message) =>
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
 
     final amount = double.tryParse(_displayValue);
     if (amount == null || amount <= 0) {
@@ -827,6 +827,8 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final media = MediaQuery.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final isTransfer = _typeIndex == TransactionType.transfer.index;
     // Sheet 固定高度、顶部只留一小段"露出"间距，让它始终读作浮层而不是
     // 整页；键盘弹起时 viewInsets.bottom 变大，这里先扣掉，外层 Padding
     // 再把同样高度补回作为键盘让位空间，两者相消，总高度恒为
@@ -881,12 +883,16 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
                                     child: Text(
                                       '${_currency.symbol} $_displayValue',
                                       style: TextStyle(
                                         fontSize: 40.sp,
                                         fontWeight: FontWeight.w700,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -918,47 +924,61 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                         ),
                         child: Column(
                           children: [
+                            if (_lowConfidenceFields.isNotEmpty)
+                              Semantics(
+                                liveRegion: true,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12.w,
+                                  ),
+                                  tileColor: colors.errorContainer,
+                                  textColor: colors.onErrorContainer,
+                                  iconColor: colors.onErrorContainer,
+                                  leading: const Icon(
+                                    Icons.fact_check_outlined,
+                                  ),
+                                  title: Text(_lowConfidenceLabel(l10n)),
+                                ),
+                              ),
+                            if (!isTransfer)
+                              _FieldRow(
+                                icon: Icons.grid_view_rounded,
+                                label: l10n.entryCategoryFieldLabel,
+                                value:
+                                    _selectedCategory?.displayLabel.replaceAll(
+                                      ' / ',
+                                      ' > ',
+                                    ) ??
+                                    l10n.entryCategoryPlaceholder,
+                                placeholder: _selectedCategory == null,
+                                onTap: _openCategoryPicker,
+                              ),
                             _FieldRow(
-                              icon: Icons.grid_view_rounded,
-                              label: l10n.entryCategoryFieldLabel,
-                              value:
-                                  _selectedCategory?.displayLabel.replaceAll(
-                                    ' / ',
-                                    ' > ',
-                                  ) ??
-                                  l10n.entryCategoryPlaceholder,
-                              placeholder: _selectedCategory == null,
-                              onTap: _openCategoryPicker,
-                            ),
-                            _FieldRow(
-                              icon: Icons.credit_card_outlined,
+                              icon: isTransfer
+                                  ? Icons.north_east_rounded
+                                  : Icons.credit_card_outlined,
                               label: l10n.entryAccountFieldLabel,
                               value: _account == null
                                   ? l10n.entryAccountPlaceholder
-                                  : '${accountDisplayName(l10n, _account!)} (${_currency.code})',
+                                  : _accountLabel(l10n, _account!),
                               placeholder: _account == null,
                               onTap: _pickAccount,
                             ),
-                            if (_typeIndex == 2)
+                            if (isTransfer)
                               _FieldRow(
-                                icon: Icons.credit_card_outlined,
-                                label: AppLocalizations.of(
-                                  context,
-                                )!.entryToAccountFieldLabel,
+                                icon: Icons.south_west_rounded,
+                                label: l10n.entryToAccountFieldLabel,
                                 value: _toAccount == null
-                                    ? AppLocalizations.of(
-                                        context,
-                                      )!.entryToAccountPlaceholder
-                                    : '${accountDisplayName(l10n, _toAccount!)} (${_currency.code})',
+                                    ? l10n.entryToAccountPlaceholder
+                                    : _accountLabel(l10n, _toAccount!),
                                 placeholder: _toAccount == null,
                                 onTap: () => _pickAccount(isDestination: true),
                               ),
                             _FieldRow(
                               icon: Icons.calendar_today_outlined,
                               label: l10n.entryDateFieldLabel,
-                              value: MaterialLocalizations.of(
-                                context,
-                              ).formatMediumDate(_date),
+                              value: MaterialLocalizations.of(context)
+                                  .formatMediumDate(_date),
                               onTap: _pickDate,
                             ),
                             SwitchListTile.adaptive(
@@ -1045,17 +1065,6 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                                 ),
                               ),
                             _buildAttachmentSection(l10n),
-                            if (_lowConfidenceFields.isNotEmpty)
-                              Padding(
-                                padding: EdgeInsets.only(top: 6.h),
-                                child: Text(
-                                  _lowConfidenceLabel(l10n),
-                                  style: TextStyle(
-                                    color: AppColors.danger,
-                                    fontSize: 12.sp,
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
                       ),
@@ -1064,8 +1073,9 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                 ),
               ),
               if (!_systemKeyboardActive)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 18.h),
+                SafeArea(
+                  top: false,
+                  minimum: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 18.h),
                   child: _EntryKeypad(
                     onDigit: _appendKey,
                     onBackspace: _backspace,
@@ -1075,7 +1085,7 @@ class _EntrySheetContentState extends ConsumerState<_EntrySheetContent> {
                     equalOrSaveLabel: _evaluated
                         ? AppLocalizations.of(context)!.accountDialogSave
                         : '=',
-                    onEqualOrSave: _evaluateOrSave,
+                    onEqualOrSave: _saving ? null : _evaluateOrSave,
                   ),
                 ),
             ],
@@ -1189,34 +1199,30 @@ class _TypeTabs extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8EEE9),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
-              child: GestureDetector(
-                onTap: () => onSelected(i),
-                child: Container(
-                  padding: EdgeInsets.symmetric(vertical: 9.h),
-                  decoration: BoxDecoration(
-                    color: selectedIndex == i
-                        ? Colors.white
+              child: Semantics(
+                selected: selectedIndex == i,
+                child: TextButton(
+                  onPressed: () => onSelected(i),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    backgroundColor: selectedIndex == i
+                        ? Theme.of(context).colorScheme.primary
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9.r),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    labels[i],
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: selectedIndex == i
-                          ? AppColors.accent
-                          : AppColors.muted,
+                    foregroundColor: selectedIndex == i
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : Theme.of(context).colorScheme.onSurface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9.r),
                     ),
                   ),
+                  child: Text(labels[i], textAlign: TextAlign.center),
                 ),
               ),
             ),
@@ -1243,12 +1249,12 @@ class _EntryKeypad extends StatelessWidget {
   final void Function(String key, String first, String second) onDualOperator;
   final CurrencyOption currency;
   final String equalOrSaveLabel;
-  final VoidCallback onEqualOrSave;
-
-  static const _operatorColor = Color(0xFF3D4385);
+  final VoidCallback? onEqualOrSave;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final operatorColor = colors.primary;
     Widget keyContainer(
       Widget child,
       VoidCallback? onTap, {
@@ -1263,8 +1269,8 @@ class _EntryKeypad extends StatelessWidget {
             height: 50.h,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: background ?? Colors.white,
-              border: Border.all(color: const Color(0xFFECEFED)),
+              color: background ?? colors.surfaceContainerLow,
+              border: Border.all(color: colors.outlineVariant),
             ),
             child: child,
           ),
@@ -1282,7 +1288,10 @@ class _EntryKeypad extends StatelessWidget {
       return keyContainer(
         Text(
           label,
-          style: TextStyle(fontSize: 18.sp, color: foreground ?? AppColors.ink),
+          style: TextStyle(
+            fontSize: 18.sp,
+            color: foreground ?? colors.onSurface,
+          ),
         ),
         onTap,
         onLongPress: onLongPress,
@@ -1302,7 +1311,7 @@ class _EntryKeypad extends StatelessWidget {
               '⌫',
               onBackspace,
               onLongPress: onClear,
-              foreground: _operatorColor,
+              foreground: operatorColor,
             ),
           ],
         ),
@@ -1314,7 +1323,7 @@ class _EntryKeypad extends StatelessWidget {
             key(
               '+ / −',
               () => onDualOperator('plusminus', '+', '-'),
-              foreground: _operatorColor,
+              foreground: operatorColor,
             ),
           ],
         ),
@@ -1326,7 +1335,7 @@ class _EntryKeypad extends StatelessWidget {
             key(
               '× / ÷',
               () => onDualOperator('muldiv', '*', '/'),
-              foreground: _operatorColor,
+              foreground: operatorColor,
             ),
           ],
         ),
@@ -1341,13 +1350,13 @@ class _EntryKeypad extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
-                      color: _operatorColor,
+                      color: operatorColor,
                     ),
                   ),
                   SizedBox(height: 1.h),
                   Text(
                     currency.code,
-                    style: TextStyle(fontSize: 9.sp, color: _operatorColor),
+                    style: TextStyle(fontSize: 9.sp, color: operatorColor),
                   ),
                 ],
               ),
@@ -1355,11 +1364,21 @@ class _EntryKeypad extends StatelessWidget {
             ),
             key('0', () => onDigit('0')),
             key('.', () => onDigit('.')),
-            key(
-              equalOrSaveLabel,
+            keyContainer(
+              onEqualOrSave == null
+                  ? CircularProgressIndicator.adaptive(
+                      backgroundColor: colors.onPrimary,
+                    )
+                  : Text(
+                      equalOrSaveLabel,
+                      style: TextStyle(
+                        color: colors.onPrimary,
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
               onEqualOrSave,
-              background: const Color(0xFFFFD84D),
-              foreground: const Color(0xFF5A4B00),
+              background: colors.primary,
             ),
           ],
         ),
@@ -1370,6 +1389,13 @@ class _EntryKeypad extends StatelessWidget {
 
 /// 账户选择弹窗内容：直接 `ref.watch(accountListProvider)`，加载中/出错都有
 /// 对应展示，和 `category_picker_sheet.dart` 的处理方式一致。
+String _accountLabel(AppLocalizations l10n, Account account) {
+  final owner = account.ownerType == AccountOwnerType.shared
+      ? l10n.accountOwnerSharedLabel
+      : l10n.accountOwnerIndividualLabel;
+  return '${accountDisplayName(l10n, account)} · $owner · ${account.currencyCode}';
+}
+
 class _AccountPickerSheet extends ConsumerWidget {
   const _AccountPickerSheet();
 
@@ -1387,12 +1413,12 @@ class _AccountPickerSheet extends ConsumerWidget {
           padding: const EdgeInsets.all(24),
           child: Text(AppLocalizations.of(context)!.accountLoadErrorMessage),
         ),
-        data: (accounts) => Column(
-          mainAxisSize: MainAxisSize.min,
+        data: (accounts) => ListView(
+          shrinkWrap: true,
           children: [
             for (final account in accounts)
               ListTile(
-                title: Text(accountDisplayName(l10n, account)),
+                title: Text(_accountLabel(l10n, account)),
                 onTap: () => Navigator.of(context).pop(account),
               ),
           ],
@@ -1427,9 +1453,12 @@ class _FieldRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
         padding: EdgeInsets.symmetric(vertical: 12.h),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.line)),
+          border: Border(
+            bottom: BorderSide(color: Theme.of(context).dividerColor),
+          ),
         ),
         child: Row(
           children: [
@@ -1443,13 +1472,17 @@ class _FieldRow extends StatelessWidget {
               child: Text(
                 value,
                 textAlign: TextAlign.right,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: placeholder ? AppColors.muted : AppColors.ink,
+                  fontWeight: placeholder ? FontWeight.w400 : FontWeight.w600,
+                  color: placeholder
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
+            if (onClear == null)
+              const Icon(Icons.chevron_right_rounded, size: 20),
             if (onClear != null) ...[
               SizedBox(width: 6.w),
               InkWell(
@@ -1517,9 +1550,8 @@ class _PhotoCaptureButton extends StatelessWidget {
                 Text(
                   attachment == null
                       ? AppLocalizations.of(context)!.entryAttachmentAddLabel
-                      : AppLocalizations.of(
-                          context,
-                        )!.entryAttachmentAttachedLabel,
+                      : AppLocalizations.of(context)!
+                            .entryAttachmentAttachedLabel,
                   style: TextStyle(fontSize: 9.sp, color: AppColors.muted),
                   textAlign: TextAlign.center,
                 ),
